@@ -53,10 +53,12 @@ config/
 
 ## Workflow
 
+0. 新規Storyの `narrative_brief` を `../01-lt-slide-story/references/narrative-brief.md` に従って検証し、未確認なら01へ戻して回答を待つ。局所修正の旧Storyは新契約へ強制移行しない。確認済みの参照とハッシュをBlueprintへ引き継ぎ、出力後に `../01-lt-slide-story/scripts/validate_narrative_brief.py --story <story.yaml> --blueprint <blueprint.yaml>` を実行する。新規制作では `--require-contract` を付ける。
 1. `.lt-slide-work/01-story.yaml` が単発ストーリーかシリーズマニフェストかを確認する。シリーズなら `Series Mode` に従って各パートを処理する。各スライドの `speaker_cue`、`spoken_note`、`reader_context`、`connection_from_previous`、`delivery`、`delivery_scope`、`knowledge_unit_ids`、`comprehension_check_ids`、`citation_ids` を同じIDの設計図へそのまま引き継ぐ。`section-faithful` では `source_section_ids` と `talk_track` も変更せず引き継ぐ。`semantic_clarity.surface_text` と `talk_track.beats[].visible_text` は可視文の確定データとして、title、message、text、visual.annotations、実際に描画する `content_model.data` / `focus` / `highlight` のいずれかへ文字列を省略せず残す。検証専用の任意キーへ置くだけでは可視実装とみなさない。phaseに属するliveページには `question_spine` の問い・答え・接続を `phase_context` として引き継ぐ。Storyの `roadmap` はトップレベルと道筋スライドの `content_model.data.steps` へ変更せず引き継ぐ。`source_asset_inventory` があれば、対象パートに割り当てられた提供画像・表・コードを先に確認する。Storyの `style_profile.status` が `applied` の場合だけプロファイルを読み、`applied_rule_ids` に対応する表現を設計する。入力に根拠のない感情、失敗、記号、短文スライドを追加してはならない。
 1a. Storyに `design_system` があればregistryから同じID/versionのspecを読み、`design_system` を設計図へ変更せず引き継ぐ。theme、component、motionはspec tokenから解決し、別の色へ即興で置換しない。選択済みIDが見つからなければfallbackせず停止する。`full-equivalence` では各スライドの `source_unit_ids` も変更せず引き継ぐ。
 2. 各スライドに1つの `layout` と、実際に描画する1つの `visual_anchor` を割り当てる。`figure-patterns.md` に従い、知識型と読解タスクから表現を選び、`representation_reason` と `accuracy_constraints` を残す。表・フロー・設定・コード・プレイブックを表示する場合だけ、後工程がそのまま描画できる非空の `content_model` を置く。`content_model` には表の列と行、フローのvariant・ノード・矢印、設定・コマンド・チェックリストの実データを置く。`section-faithful` ではレイアウトを先に決めて記事内容を収めるのではなく、`talk_track` の `visible_text` と同じ節のartifactをすべて配置できる表現を選ぶ。
 2a. `role: profile` は `profile-three-zone` とし、`presenter.json` の表示名、任意の `name_note`、bio、links、有効画像、QRラベル以外の可視本文を設計しない。`name_note` はユーザーが設定した場合だけ、表示名に関連づく短い注釈として `visual.annotations` とアニメーション対象へ置ける。`conclusion_zone` を作らず、`text.conclusion`、`bullets`、`details`、`anchor_labels` は空にする。テーマへの接続は変更せず引き継いだ `spoken_note` に残す。
+2b. `presentation-quality.md` の全体像・関係・境界を図へ反映する。主題と参照先は囲み・見出し・ラベル等で区別し、矢印に参照／入力／判断等の意味を持たせる。既存のflowやhierarchyで表し、対象名だけのカード列にしない。実装例は全体図のどの部分かを示す。Storyの意図を変える図や順序変更が必要なら01へ戻す。
 3. 1280x720座標で `title_zone`, `text_zone`, `visual_zone`, `conclusion_zone`, `footer_zone` を定義する。
 3a. dual-useではStoryの `information_layers` を `glance`、`explanation`、`reader_support` として実装する。短い条件と可視出典だけを `reader_support` / `citation_zone` に置き、詳細はappendix/referenceへ分割する。essentialな知識をspoken-noteだけへ退避しない。
 4. テキスト量、文字サイズ、行数を確定する。収めるために `semantic_clarity.claims[].surface_text` の主語、行為者、変更対象、述語を削らない。長い場合はレイアウト、改行、本文の優先順位を調整し、意味を省略した短文化はStoryへ戻して契約ごと直す。
@@ -110,7 +112,7 @@ lt-html-slide-skillの見栄えを維持しつつ、slide-builderの小さな文
 - `case-study`: 状況、操作、観察、判断を一件の具体例として結ぶ。
 - `matrix`: 2軸分類。結論は下部専用帯。
 - `visual-left` / `visual-right`: 生成画像と本文を分離。
-- `recap-split`: 左要点、右または下に最初の一手。
+- `recap-split`: 発表した要点と関係・結論をまとめる。行動提案を採用した場合だけ右または下へ分ける。
 - `thanks`: 大きな終了メッセージと広い余白。
 - `appendix-detail`: 後読用の完全比較、例外、追加例。liveの本文より小さくせず、1ページ1論点を守る。
 - `reference-list`: 可視の資料名、発行元、URL、確認日。`data-citation-ids` だけで済ませない。
@@ -150,7 +152,7 @@ lt-html-slide-skillの見栄えを維持しつつ、slide-builderの小さな文
 - 空の `content_model`（`items: []`、`rows: []`、`steps: []`、空のcodeなど）を、見た目だけのカードやvisual zoneの根拠にしてはならない。画面に描画する中身がなければ `visual.kind: none` とし、visual zoneを予約せず、本文または結論のレイアウトを拡張する。
 - goal、statement、recapのように視覚要素が任意のスライドでは、空の右カラムを作らない。視覚を置く場合は、ゴールの3段階、結論の式、最初の一手など、画面上で読める具体的内容を `content_model` またはvisual specificationへ必ず与える。
 - `source_asset_inventory` で採用された提供画像・表・コードのうち、対象パートへ割り当てられたものを省略してはならない。比率や可読性のために不採用にする場合は、同じ情報を保持するSVG/CSSまたは最小表・コード断片へ置き換え、理由を `notes` に残す。
-- 複数の実務部品を説明する場合は、個別例を散在させるだけで終えない。序盤に実装プレイブックを連続した2〜4枚で置き、題材、成果物、実行、完了条件、失敗の反映先が一続きに追えるようにする。
+- 複数の要素を説明するときは、個別例の前に役割・関係・境界を示す。実装方法が主題の部分では代表例を成果物・実行・完了条件まで通す。概念説明にも序盤の実装プレイブックや固定枚数を要求しない。
 - `visual_plan.need: required` の各計画は `visual_plan_id` で同じ設計図スライドへ結び、提供画像、SVG、表、コードのいずれかへ解決する。`scripts/validate_visual_plan.py` が失敗する設計図を後工程へ渡さない。
 - 描画対象のないvisual zone、空のカード、空のプレイブックを残さない。設計図レビュー時に、各visual zoneが少なくともtable、code、config、flow、comparison、file-map、implementation-playbook、提供画像、または意味のあるSVG/CSS要素のいずれかを持つことを確認する。
 - 初見者が理解できる定義・具体例、前後ページの橋渡し、後読時の主語と結論が設計図から追跡できないスライドを後工程へ渡さない。

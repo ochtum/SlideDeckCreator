@@ -133,6 +133,11 @@ function validateContracts(args) {
   if (failures.length) return { paths, checks, failures };
 
   const python = args.python || (process.platform === "win32" ? "python" : "python3");
+  const narrativeBrief = runPythonCheck(
+    python,
+    path.join(paths.root, ".codex", "skills", "01-lt-slide-story", "scripts", "validate_narrative_brief.py"),
+    ["--story", paths.story, "--blueprint", paths.blueprint],
+  );
   const knowledge = runPythonCheck(
     python,
     path.join(paths.root, ".codex", "skills", "01-lt-slide-story", "scripts", "validate_knowledge_contract.py"),
@@ -252,6 +257,7 @@ function validateContracts(args) {
     );
   }
   checks.push(
+    { name: "narrative-brief", ...narrativeBrief },
     { name: "knowledge-contract", ...knowledge },
     { name: "semantic-clarity", ...semanticClarity },
     { name: "spoken-notes", ...spoken },

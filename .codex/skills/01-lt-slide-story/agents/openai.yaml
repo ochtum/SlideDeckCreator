@@ -1,4 +1,4 @@
 interface:
   display_name: "01_ストーリー生成"
-  short_description: "記事の節と話す内容を対応づけ、時間設計したStoryを作ります"
-  default_prompt: "Use $01-lt-slide-story to preserve each source section, write its talk track before slide content, and save the timed story at .lt-slide-work/01-story.yaml."
+  short_description: "本人の流れを優先し、未指定なら構成案を確認してからStoryを作ります"
+  default_prompt: "Use $01-lt-slide-story to follow my intended flow, or propose one using my narrative profile and wait for my confirmation before writing detailed slides and notes."

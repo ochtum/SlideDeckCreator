@@ -4,6 +4,8 @@
 
 次のキーをこの順で使う。YAML文字列は必要に応じて引用する。
 
+新規制作・全面改稿では `narrative-brief.md` の確認済みブリーフをトップレベルの `narrative_brief: {data_file: ./00-narrative-brief.yaml, content_sha256: <確認済みハッシュ>}` で参照する。シリーズのパートでは相対パスを `../../00-narrative-brief.yaml` とする。旧Storyの局所修正では省略できる。ブリーフをページ原稿の代わりにせず、同意済みの目的・範囲・順序を `narrative` と `slides` へ展開する。
+
 ```yaml
 schema_version: 1
 project:

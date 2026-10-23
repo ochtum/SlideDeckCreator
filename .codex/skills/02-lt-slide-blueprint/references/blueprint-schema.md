@@ -2,6 +2,8 @@
 
 座標は1280x720の左上原点。ゾーンは `{x, y, w, h}` で表す。
 
+Storyに `narrative_brief` があれば、同じ確認済みファイルを指す `data_file` と同じ `content_sha256` をトップレベルへ引き継ぐ。相対パスはBlueprintの場所に合わせる。形式・局所修正の旧資料との互換性は `../../01-lt-slide-story/references/narrative-brief.md` を参照する。
+
 ```yaml
 schema_version: 1
 source_story: "./01-story.yaml"

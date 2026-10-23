@@ -1,5 +1,7 @@
 # LT slide series manifest schema
 
+新規制作・全面改稿では、ルートと各パートのStoryへ `narrative-brief.md` の確認済み `narrative_brief` 参照を置く。ルートは `./00-narrative-brief.yaml`、パートは `../../00-narrative-brief.yaml` を参照する。話数・各回の目的・範囲も確認対象に含め、確認後に実質的な分割変更が必要になった場合は再確認する。
+
 `01-lt-slide-story` は、入力を一つの発表で完結させるべきか、複数回のシリーズに分けるべきかを先に判定する。単発と判定した場合は従来どおり `01-story.yaml`（schema version 1）を使う。シリーズと判定した場合だけ、ルートの `01-story.yaml` を次のシリーズマニフェストにし、各パートの通常ストーリーを `parts/<part-id>/01-story.yaml` に置く。
 
 ```yaml
@@ -87,7 +89,7 @@ parts:
 open_questions: []
 ```
 
-各 `story_file` は `story-schema.md` の schema version 1 に従う独立した一回分のストーリーである。表紙、今日のゴール、具体的な最初の作業、まとめ、Thanks を各パートに含める。シリーズ全体の話数を均等に割ることや、後半を「続き」とだけすることは禁止する。
+各 `story_file` は `story-schema.md` の schema version 1 に従う独立した一回分のストーリーである。表紙、今日のゴール、関係を理解できる説明と代表例、まとめ、Thanksを各パートに含める。実行方法が目的の回だけ最初の作業と完了条件を必須にする。シリーズ全体の話数を均等に割ることや、後半を「続き」とだけすることは禁止する。
 
 `coverage` は `content_inventory` の ID を漏れなく追跡する。ある素材を意図的に扱わない場合は、その理由を `series_analysis.reason` または各パートの `scope.exclude` に残す。
 
@@ -112,4 +114,4 @@ series_analysis:
 
 20分以上の各パートは、`story-schema.md` の `project.time_budget` と各スライドの `delivery` を独立して持つ。シリーズ合計時間だけで説明量を満たした扱いにしない。`scripts/validate_explanation_depth.py --story <root-01-story.yaml>` が全パートで成功するまで次工程へ進めない。
 
-20分以上の各パートは `talkability.md` のarchetype、問いの背骨、全ページの話者キューを独立して持つ。Demo phaseを採用した回はDemo runbook、Takeaway phaseを採用した回は明日の一手も持つ。シリーズ全体の問いや最終回の結論で代用しない。`scripts/validate_talkability.py --story <root-01-story.yaml>` が全パートで成功するまで次工程へ進めない。
+20分以上の各パートは `talkability.md` のarchetype、問いの背骨、全ページの話者キューを独立して持つ。Demo phaseを採用した回はDemo runbookを持つ。Takeawayは発表内容のまとめを基本とし、行動提案を採用する場合だけ明日の一手を持つ。シリーズ全体の問いや最終回の結論で代用しない。`scripts/validate_talkability.py --story <root-01-story.yaml>` が全パートで成功するまで次工程へ進めない。
