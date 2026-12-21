@@ -24,7 +24,44 @@ def content_digest(brief):
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
-def validate_brief(brief, require_confirmed=False):
+def validate_development_scenario(intent, *, confirmed, required):
+    """Check the optional development walkthrough. Causality needs semantic review."""
+    scenario = intent.get("development_scenario")
+    if not required and "development_scenario" not in intent:
+        return []
+    if not isinstance(scenario, dict):
+        return ["intent.development_scenario must describe the system and its users"]
+
+    errors = []
+    for key in ("system", "users", "problem", "usage_scope", "success_check"):
+        if key == "usage_scope" and not confirmed and key in scenario and scenario[key] is None:
+            continue  # An explicit open question is valid in a proposal.
+        if not nonempty(scenario.get(key)):
+            errors.append(f"intent.development_scenario.{key} must be nonempty text")
+    features = scenario.get("core_features")
+    if not isinstance(features, list) or not features or not all(map(nonempty, features)):
+        errors.append("intent.development_scenario.core_features must be a nonempty text list")
+
+    beats = intent.get("beats")
+    if not isinstance(beats, list):
+        return errors  # The general brief check reports the invalid list.
+    found = False
+    for index, beat in enumerate(beats):
+        if not isinstance(beat, dict) or not {"trigger", "output", "ai_role"}.intersection(beat):
+            continue  # Introductions, recaps and other non-development beats.
+        found = True
+        for key in ("trigger", "output", "ai_role"):
+            if key == "ai_role" and key not in beat:
+                continue
+            if not nonempty(beat.get(key)):
+                errors.append(f"intent.beats[{index}].{key} must be nonempty text")
+    if not found:
+        errors.append("intent.beats must include a development decision with trigger and output")
+    return errors
+
+
+def validate_brief(brief, require_confirmed=False, require_core_claim=False,
+                   require_development_scenario=False):
     errors = []
     if not isinstance(brief, dict):
         return ["brief must be a mapping"]
@@ -38,6 +75,8 @@ def validate_brief(brief, require_confirmed=False):
     for key in ("topic", "audience", "goal", "abstraction", "detail_placement"):
         if not nonempty(intent.get(key)):
             errors.append(f"intent.{key} must be nonempty text")
+    if (require_core_claim or "core_claim" in intent) and not nonempty(intent.get("core_claim")):
+        errors.append("intent.core_claim is missing. 今回の発表で、聴衆に一番伝えたいことは何ですか？")
     scope = intent.get("scope")
     if not isinstance(scope, dict):
         errors.append("intent.scope must be a mapping")
@@ -92,6 +131,8 @@ def validate_brief(brief, require_confirmed=False):
         errors.append("confirmation.status must be pending or confirmed")
     if require_confirmed and status != "confirmed":
         errors.append("narrative confirmation is pending; wait for the user")
+    errors.extend(validate_development_scenario(
+        intent, confirmed=status == "confirmed", required=require_development_scenario))
     if status == "confirmed":
         if confirmation.get("source") not in ("user-provided-flow", "explicit-approval"):
             errors.append("confirmation.source must identify explicit user direction")
@@ -112,12 +153,14 @@ def load_mapping(path):
     return value
 
 
-def validate_artifacts(story_path, blueprint_path=None, require_contract=False, brief_path=None):
+def validate_artifacts(story_path, blueprint_path=None, require_contract=False, brief_path=None,
+                       require_core_claim=False, require_development_scenario=False):
     story = load_mapping(story_path)
     binding = story.get("narrative_brief")
     blueprint = load_mapping(blueprint_path) if blueprint_path else None
     if binding is None:
-        if require_contract or (blueprint is not None and "narrative_brief" in blueprint):
+        if (require_contract or require_core_claim or require_development_scenario
+                or (blueprint is not None and "narrative_brief" in blueprint)):
             return ["Story requires narrative_brief"], False
         return [], True
     if not isinstance(binding, dict) or not nonempty(binding.get("data_file")):
@@ -126,9 +169,19 @@ def validate_artifacts(story_path, blueprint_path=None, require_contract=False, 
     if brief_path and actual_path != brief_path.resolve():
         return ["Story references a different brief"], False
     brief = load_mapping(actual_path)
-    errors = validate_brief(brief, require_confirmed=True)
+    errors = validate_brief(brief, require_confirmed=True, require_core_claim=require_core_claim,
+                            require_development_scenario=require_development_scenario)
     if errors:
         return errors, False
+    claim = brief["intent"].get("core_claim")
+    if claim and story.get("kind") != "lt-slide-series":
+        # A series shares a brief, but each talk has its own takeaway.
+        is_part = story_path.resolve().parent.parent == actual_path.parent / "parts"
+        body = story.get("story")
+        if not isinstance(body, dict) or not nonempty(body.get("core_claim")):
+            errors.append("Story requires story.core_claim")
+        elif not is_part and body["core_claim"].strip() != claim.strip():
+            errors.append("story.core_claim differs from the confirmed intent.core_claim")
     digest = content_digest(brief)
     if binding.get("content_sha256") != digest:
         errors.append("Story narrative_brief digest does not match confirmed brief")
@@ -151,6 +204,10 @@ def main():
     parser.add_argument("--blueprint", type=Path)
     parser.add_argument("--require-confirmed", action="store_true")
     parser.add_argument("--require-contract", action="store_true")
+    parser.add_argument("--require-core-claim", action="store_true",
+                        help="require the speaker's main message for new or rewritten talks")
+    parser.add_argument("--require-development-scenario", action="store_true",
+                        help="require an application scenario for a development walkthrough")
     parser.add_argument("--print-digest", action="store_true", help="does not grant or record approval")
     args = parser.parse_args()
     if not args.brief and not args.story:
@@ -162,7 +219,9 @@ def main():
     try:
         if args.story:
             errors, skipped = validate_artifacts(args.story, args.blueprint,
-                                                 args.require_contract or args.require_confirmed, args.brief)
+                                                 args.require_contract or args.require_confirmed, args.brief,
+                                                 require_core_claim=args.require_core_claim,
+                                                 require_development_scenario=args.require_development_scenario)
         else:
             brief = load_mapping(args.brief)
             # Digest calculation is read-only and can repair a stale confirmation record
@@ -170,7 +229,9 @@ def main():
             check = dict(brief)
             if args.print_digest:
                 check["confirmation"] = {"status": "pending"}
-            errors = validate_brief(check, args.require_confirmed or args.require_contract)
+            errors = validate_brief(check, args.require_confirmed or args.require_contract,
+                                    require_core_claim=args.require_core_claim,
+                                    require_development_scenario=args.require_development_scenario)
             skipped = False
         if errors:
             for error in errors:

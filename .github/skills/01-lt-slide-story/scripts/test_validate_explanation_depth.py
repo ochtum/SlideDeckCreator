@@ -6,6 +6,24 @@ import validate_explanation_depth as target
 
 
 class ExplanationDepthTests(unittest.TestCase):
+    def test_relationship_diagram_is_substantive_without_code_or_commands(self):
+        slide = {
+            "id": "overview", "role": "flow", "delivery": {"mode": "explain"},
+            "content_model": {
+                "type": "flow", "source_artifacts": ["article-role-relationship"],
+                "data": {
+                    "nodes": [{"id": "docs", "label": "承認済み資料"},
+                              {"id": "ai", "label": "AIの回答下書き"},
+                              {"id": "person", "label": "担当者の判断"}],
+                    "edges": [{"from": "docs", "to": "ai", "label": "根拠として参照"},
+                              {"from": "ai", "to": "person", "label": "未確定事項を確認"}],
+                },
+            },
+        }
+        errors = []
+        target.validate_content_model(Path("blueprint.yaml"), slide, errors)
+        self.assertEqual([], errors)
+
     def test_valid_long_form_story(self):
         slides = []
         for index in range(8):

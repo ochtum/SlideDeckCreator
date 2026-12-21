@@ -15,6 +15,7 @@ PlaywrightでHTMLスライドを実ブラウザ表示し、各ページをアニ
 
 - 必要に応じて `references/review-criteria.md`
 - 内容・ノート・入力カバレッジを確認する場合は必ず `references/content-coverage.md`
+- 一つのシステムの開発過程を見せる発表では `../01-lt-slide-story/references/development-scenario.md` を読み、`references/content-coverage.md` の「開発シナリオの確認」に従う。`00-narrative-brief.yaml` に記録した `intent.development_scenario` と `intent.beats` があれば照合する。
 - 初見者理解、ページ間接続、後読性を確認する場合は `../01-lt-slide-story/references/presentation-quality.md`
 - 常に `../01-lt-slide-story/references/semantic-clarity.md`
 - Storyの `knowledge_contract_version` が1以上なら `../01-lt-slide-story/references/knowledge-structure.md`
@@ -25,9 +26,12 @@ PlaywrightでHTMLスライドを実ブラウザ表示し、各ページをアニ
 
 ## ワークフロー
 
+意味のレビューでは `../01-lt-slide-story/references/presentation-quality.md` のレビュー質問も使う。特に、提案で何が楽になるか、実装例が登場する理由、図の双方向の意味、注意喚起ページの主張、冒頭の課題へのまとめの回答を確認する。意味の確認は文字列一致や要素数だけで合格にしない。本人の避けたい語、強調語の係り先、不要な注釈・補足の重複、URL/QRの用途ラベルと参照先も変更範囲に応じて点検する。
+
 1. 対象HTMLと対応する `01-story.yaml`、`02-blueprint.yaml`、元入力を確認する。指定がなければ `output/index.html` を対象にする。シリーズでは各パートを独立して確認する。
 2. Playwright実行環境を確認する。通常は同梱Node.jsと `NODE_PATH` を使う。
-3. 対応するストーリーの `visual_plan` と設計図を読み、`review_deck.js` に `--story <01-story.yaml> --blueprint <02-blueprint.yaml>` を渡す。スクリプトは `validate_knowledge_contract.py`、`validate_semantic_clarity.py`、`validate_spoken_notes.py`、`validate_talkability.py`、`validate_visual_plan.py`、`validate_explanation_depth.py`、`validate_roadmap.py`、`section-faithful` では `validate_section_fidelity.py`、自己紹介ありでは `validate_presenter_binding.py` を実行し、いずれかが失敗したら視覚findingがなくても不合格としてレポートに残す。シリーズの標準的な出力パスでは対応するファイルを自動検出できるが、明示指定を優先する。
+3. 対応するストーリーの `visual_plan` と設計図を読み、`review_deck.js` に `--story <01-story.yaml> --blueprint <02-blueprint.yaml>` を渡す。スクリプトは `validate_narrative_brief.py`、`story_map.py check`、`validate_knowledge_contract.py`、`validate_semantic_clarity.py`、`validate_spoken_notes.py`、`validate_talkability.py`、`validate_visual_plan.py`、`validate_explanation_depth.py`、`validate_roadmap.py`、`section-faithful` では `validate_section_fidelity.py`、自己紹介ありでは `validate_presenter_binding.py` を実行し、いずれかが失敗したら視覚findingがなくても不合格としてレポートに残す。シリーズの標準的な出力パスでは対応するファイルを自動検出できるが、明示指定を優先する。
+3a. ページ別の採点に入る前に、`references/content-coverage.md` の「全体の流れを先に確認する」を実施する。投影面で追える流れと設計した流れを照合し、個々のTipsが明快でも、全体を説明できない場合はその箇所を指摘する。
 4. `references/content-coverage.md`、`presentation-quality.md`、`semantic-clarity.md` に従って、全スライドについて次を確認する。talkability v2の `spoken_note` は `橋渡し`、`話す内容`、`指差し`、`次の一言` の四区画を持つ。v3では短い要点と任意の発話例を使う。スライドとノートを一緒に確認して、冒頭の問題、`narrative.phase_order` の各問いと答え、次への接続、採用したDemoまたは根拠、最後の判断を再現できるか確認する。ストーリーとHTMLの文字列一致だけで合格にしてはならない。`section-faithful` では各source sectionが順序どおり一枚以上へ対応し、複数節が一枚へ統合されていないこと、話すbeatの `spoken_text` がSpoken Noteへ、`visible_text` が実DOMへ現れることを照合する。初見者に必要な定義・具体例、前ページからの接続、後読時の主語と結論も確認する。各タイトル、message、動作を述べる本文では、文法上の主語、実際の行為者、変更・確認・判断対象、述語を投影面だけから指せるかを確認する。入力から採用した表、コード、設定例、図、フローは、要約の過程で消さず、HTMLのtable/pre/code/SVGまたは提供画像に追跡可能に解決する。スタイルプロファイルが適用されている場合は、入力にある検証過程や失敗が成功結果だけへ圧縮されていないこと、発表者の疑問・判断・気づきが残ること、具体物が口調だけで置換されていないことを確認する。
 4b. `knowledge_contract_version: 1` では、各 `knowledge_units` を最終HTMLから逆引きし、5〜10件の `comprehension_checks` へスライド本文だけで回答できるか確認する。dual-useではessential知識がspoken-noteだけにないこと、live末尾がrecap/thanksであること、appendix/referenceがその後にまとまり、各 `citation_ids` のlabelとreference一覧がPDF上で可視であることを確認する。
 4a. `full-equivalence` ではルートStoryに対して `audit_content_equivalence.py --inventory <source-inventory.yaml> --story <root-story.yaml> --html <all-part-index.html> --require-full-equivalence --report <review>/content-equivalence.md` を実行する。シリーズ概要のtopic coverageや文字列一致だけで合格にしない。design-system選択時はStory、Blueprint、HTMLのID/versionとregistryを `manage_design_system.py validate-binding` で照合する。
@@ -63,7 +67,9 @@ findingを確認しながら途中で止めずにレポートだけ作りたい�
 
 ## 判定方針
 
-- 新しい構成契約がある場合は `validate_narrative_brief.py` で確認状態とStory／Blueprint参照を検証する。契約のない旧資料は検査対象外と明記し、本人確認済みとは扱わない。確認記録の形式検査とは別に、実際のページ順・主題・結論が合意した流れに対応するか意味を確認する。不一致は `narrative-brief-drift` とする。
+- `presentation-quality.md` のページ目的・所属工程・追加情報、役割と動作の表記、修正後の接続・まとめを意味確認する。各ページが何を作る／理解する工程か、全体図のどこか、前ページに何を加えるかを画面とノートで照合する。正式名・番号だけの説明、同じ操作の再説明、修正前の予告が残る場合は、該当ページと前後の具体的な不一致を示す。まとめの文言変更や統合時は、核となる考え方・名称の回収と時間配分も再確認する。
+
+- 新しい構成契約がある場合は `validate_narrative_brief.py` で確認状態とStory／Blueprint参照を検証する。契約のない旧資料は検査対象外と明記し、本人確認済みとは扱わない。確認記録の形式検査とは別に、実際のページ順・主題・結論が合意した流れに対応するか意味を確認する。導入で扱う課題と本文の例をたどり、まとめから本人が一番伝えたい `story.core_claim` を読み取れるか確認する。不一致は `narrative-brief-drift` として該当ページと理由を示す。
 - `presentation-quality.md` に従い、全体像→関係→代表例の理解が成り立つか、主題と判断材料・対象外を混同していないか確認する。参照用コードが製造手順の説明に見える等は `topic-boundary-unclear`、関係を知らないまま詳細へ入る場合は `overview-missing` とする。
 - 関係図で役割、接続の意味、責任の境界を説明できるか確認する。名前だけのカードや意味不明の矢印は `relationship-unexplained`。意味のある概念図を、コードがないだけで説明不足としない。補足に残した詳細を本編の欠落と誤判定しない。
 - 構成パターンが現在の流れ指定を上書きしていないか、単一例やAI生成案を本人の恒常的な習慣へ昇格していないか確認する。不適合な型の強制は `style-over-applied` とし、本人のフィードバックとエージェントの評価を分ける。
@@ -115,6 +121,18 @@ findingを確認しながら途中で止めずにレポートだけ作りたい�
 - 発表者ビューのfindingは、投影側との差分や手元画面の操作性に直結するため、通常表示のfindingがない場合でも確認する。
 - 入力資料の完全性が最優先である。読みやすさのための圧縮は許可するが、入力の表、コード、設定、図、フロー、完了条件を無断で削除したり、説明力を失う要約へ置き換えたりしてはならない。
 - スタイルレビューの結論は `under-applied`、`balanced`、`over-applied` のいずれかで報告し、各findingには対応する入力またはプロファイルのrule IDを残す。
+
+## ストーリーマップと投影順の確認
+
+新規デッキでは、01で作った作業用の `01-story.mmd` と、`01-story.yaml`・`02-blueprint.yaml` の `story_map`、納品する `index.html` と同じディレクトリの `story.md` が必要になる。シリーズは各パートのファイルを使う。同じ場所に `index_html.zip` があれば、`--zip` で中のHTMLとMarkdownも照合する。
+
+`review_deck.js` は `../01-lt-slide-story/scripts/story_map.py check --story <01-story.yaml> --blueprint <02-blueprint.yaml> --html <index.html> --published <story.md>` を実行する。両方のYAMLの `story_map` は `data_file: 01-story.mmd` と `content_sha256` の2項目で作業用の図を参照する。作業用の図、HTMLの投影順、納品用の図と進行表が対応するかを確認する。失敗は `contract-story-map-failed` としてレポートに残す。`story_map` 未宣言の旧デッキで検証がスキップされた場合は対象外と明記する。
+
+`flowchart LR` を左から「全体のテーマ → セクション → ページ」とたどる。`overall` の一文が `story.core_claim` と一致し、各ページが所属セクションを、各セクションが全体のテーマをどう支えるかを確認する。表紙・自己紹介・謝辞を含む `live` の各ページは末端に1回だけ現れる。末端のノードだけを既存の `slide.id` で照合し、物理ページ番号と宣言順が投影順に一致してセクションごとに連続することを確かめる。全体とセクションのノードは投影枚数に含めない。
+
+`story.md` では全体のテーマ、セクション別のテーマとページ範囲、「ページ」「開始」「終了」「セクション」「話す内容」の5列の進行表、3階層の図を確認する。`01-story.mmd` のセクション名と伝える内容が図と表に反映されていることを確かめる。補足・参照ページは本編の進行表と図から外し、末尾にページ番号とタイトルの一覧を別掲する。
+
+`references/content-coverage.md` に従い、前のスライドに戻る操作なしで本編を話せるかを、投影画面と発表者ノートで確認する。問いと答え、次の話題へのつなぎは必要に応じて `question_spine` や発表者ノートで確かめる。図にこれらの記載を求めない。順番や時間配分に問題があれば01で直し、後続の資料を更新して再検証する。
 
 ## 発話の通し確認
 

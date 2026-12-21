@@ -1,5 +1,7 @@
 # LT slide series manifest schema
 
+本編の図は [story-map.md](story-map.md) に従って回ごとに作る。各 `parts/<part-id>/01-story.mmd` は1ページ目から開始し、同じ場所のStory・Blueprintで `story_map` を共有する。各パートを個別に検証して、対応する `output_dir` の `story.md` と配布ZIPに入れる。ルートのマニフェストを単一の発表として検証しない。
+
 新規制作・全面改稿では、ルートと各パートのStoryへ `narrative-brief.md` の確認済み `narrative_brief` 参照を置く。ルートは `./00-narrative-brief.yaml`、パートは `../../00-narrative-brief.yaml` を参照する。話数・各回の目的・範囲も確認対象に含め、確認後に実質的な分割変更が必要になった場合は再確認する。
 
 `01-lt-slide-story` は、入力を一つの発表で完結させるべきか、複数回のシリーズに分けるべきかを先に判定する。単発と判定した場合は従来どおり `01-story.yaml`（schema version 1）を使う。シリーズと判定した場合だけ、ルートの `01-story.yaml` を次のシリーズマニフェストにし、各パートの通常ストーリーを `parts/<part-id>/01-story.yaml` に置く。

@@ -45,6 +45,7 @@ Storyに `design_system` がある場合、`config/design-systems/registry.yaml`
 ## Visible metadata
 
 - Preserve each internal identifier in `.slide[data-slide-id]`, but never render `s01` / `sXX` as audience-visible text.
+- For decks with a `story_map`, keep the Story's exact `data-title` and `data-delivery-scope` on each slide. Include `data-estimated-seconds` on every live page, even for short talks and opening or closing pages.
 - The footer may show a left section/phase label and a right page number. Do not add a center system title, deck title, source filename, or source note.
 - Preserve provenance in `data-source-note`, `data-source-unit-ids`, `data-source-section-ids`, and evidence attributes instead of consuming slide space.
 - Preserve semantic traceability in `data-delivery-scope`, `data-knowledge-unit-ids`, `data-comprehension-check-ids`, and `data-citation-ids`.
@@ -129,7 +130,13 @@ For decks of 20 minutes or longer:
 
 ## Packaging
 
-`index.html` must be self-contained except local files under `assets/`. ZIP root contains `index.html` and `assets/`, not an extra parent directory.
+For each deck, deliver `index.html`, `index.pdf`, `story.md` and `index_html.zip` in its own output directory. Export and validate the standalone `story.md` against the final HTML using `story_map.py` as described in `04c-runtime.md`. Readers must be able to use the document without access to the workspace. Keep presenter notes, private editing data and local paths out of this document.
+
+- Start with the overall theme from `story.core_claim`. For each section, include its theme and contiguous page range. Give every live page, including the cover, introduction and closing thanks, one timetable row with five columns in order, `ページ`, `開始`, `終了`, `セクション`, `話す内容`.
+- Render the three levels of the Mermaid `flowchart LR` from `01-story.mmd`. Declare each node on its own line. Only use `overall --> sec_xxx` and `sec_xxx --> s01` edges, with one parent per section and one parent per page. Each section can have multiple pages. Verify that the pages support their section's theme and the sections support the overall claim.
+- Count only leaf nodes as live pages. Use the existing `slide.id` for each leaf and label it `物理ページ番号. セクション名：そのページで伝えること`. Page numbers and leaf declaration order must match the projection order. Preserve the section names across the diagram and tables. List appendix and reference pages separately by number and title at the end. Keep them out of the diagram and the timed presentation.
+
+Package `index.html` and the same `story.md` at the ZIP root, with `assets/` and any local files the deck requires for offline use. Verify the extracted copies against the delivered files. Exclude extra parent directories, working YAML, `01-story.mmd`, speaker scripts, backups and review files.
 
 ## Visual QA
 

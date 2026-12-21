@@ -12,19 +12,21 @@
 
 ## Inputs
 
+- `.lt-slide-work/01-story.yaml`、`.lt-slide-work/01-story.mmd`、`.lt-slide-work/02-blueprint.yaml`
 - `output/index.html` または `.lt-slide-work/04b-animated.html`
 - `output/assets/*`
 
-シリーズでは、`../../01-lt-slide-story/references/series-schema.md` の各パートを独立して処理し、入力は `<part-output>/index.html` と `<part-output>/assets/*`、出力も同じ `<part-output>/` とする。パート間でHTML、assets、PDF、ZIPを共有しない。
+シリーズでは、`../../01-lt-slide-story/references/series-schema.md` の各パートを独立して処理し、各パートの `story_file`、同じ場所の `01-story.mmd`、`blueprint_file`、`<part-output>/index.html`、`<part-output>/assets/*` を入力とする。出力は各 `<part-output>/` とし、パート間でHTML、assets、PDF、`story.md`、ZIPを共有しない。
 
 ## Outputs
 
 - `output/index.html`
 - `output/index.pdf`
+- `output/story.md`
 - `output/index_html.zip`
 - 必要に応じて `.lt-slide-work/` 以下の検証スクリーンショットやPDFレンダリング画像
 
-シリーズの出力は各 `<part-output>/index.html`、`index.pdf`、`index_html.zip` とする。
+シリーズの出力は各 `<part-output>/index.html`、`index.pdf`、`story.md`、`index_html.zip` とする。
 
 ## Runtime Contract
 
@@ -104,12 +106,36 @@
 9. 印刷プレビューで用紙サイズ、余白0、全step表示を確認し、`<deck-output>/index.pdf` を生成する。
 10. `scripts/validate_pdf.py <deck-output>/index.pdf <deck-output>/index.html` を実行する。
 11. PDFをPNGへレンダリングし、全ページの見切れ、余白、背景、画像切れを確認する。
-12. ZIP rootに `index.html` と `assets/` が入る形で `<deck-output>/index_html.zip` を作る。余分な親ディレクトリを入れない。
+12. 次の手順で最終HTMLに対応する `story.md` を生成・検証し、HTML配布用ZIPを作る。
+
+## ストーリーの公開とZIP作成
+
+プロジェクトのルートから実行する。単発では次のパスを使う。シリーズでは `--story` に各パートの `story_file`、`--blueprint` に `blueprint_file` を指定し、`output/` をそのパートの `output_dir` に置き換える。ルートのシリーズマニフェストを一回分のStoryとして渡さない。
+
+```text
+python .github/skills/01-lt-slide-story/scripts/story_map.py export --story .lt-slide-work/01-story.yaml --blueprint .lt-slide-work/02-blueprint.yaml --html output/index.html --out output/story.md
+python .github/skills/01-lt-slide-story/scripts/story_map.py check --story .lt-slide-work/01-story.yaml --blueprint .lt-slide-work/02-blueprint.yaml --html output/index.html --published output/story.md --require-contract
+```
+
+1. `story.md` は単独で読めるMarkdownとし、次の内容を順に確認する。
+   - 全体のテーマは、その回の `story.core_claim` と同じ一文にする。セクションごとにテーマと該当する連続したページ範囲を示す。
+   - 進行表は「ページ」「開始」「終了」「セクション」「話す内容」の5列で、表紙・自己紹介・謝辞を含む `live` の各ページを投影順に1行ずつ記す。時刻は発表開始からの経過時間で示す。
+   - Mermaidの `flowchart LR` は左から「全体のテーマ → セクション → ページ」の3階層にする。各ノードを独立した行で宣言し、矢印は `overall --> sec_xxx` と `sec_xxx --> s01` の2種類だけにする。各セクションとページの親は一つずつ。1セクションに複数のページを含めてよい。末端のページだけを既存の `slide.id` で照合し、`物理ページ番号. セクション名：そのページで伝えること` の番号と宣言順を投影順に合わせる。`01-story.mmd` のセクション名と主張を図と表で統一する。
+   - `appendix` と `reference` は本編の図・進行表・登壇時間から外し、末尾にページ番号とタイトルの一覧を別掲する。
+2. 図と表に発表者ノート、編集メモ、作業ファイルへの参照、絶対パスや `file://` が混入していないか確認する。ずれや公開できない記述があれば、01の編集用MermaidとStoryから修正し、02とHTMLを同期して再出力する。納品する `story.md` だけを書き直さない。発表者ビュー用HTMLには既存契約どおり `data-spoken-note` が残る。HTMLとZIPの配布先も読めるため、非公開のメモは作業用に分けておく。
+3. `<deck-output>/index_html.zip` には `index.html`、`story.md`、必要な `assets/` とデッキが参照する配布用ファイルを直下から収める。ファイルを明示的に選び、余分な親フォルダ、作業用YAML、`01-story.mmd`、台本やノートの別ファイル、バックアップ、検証ログを入れない。HTMLの動作にMermaidの外部ライブラリや作業ファイルを要求しない。
+   - ブラウザで読める図を添える場合は、Mermaid 11、Playwright、Chromiumが使えるローカル環境で `node .github/skills/04-lt-slide-build/scripts/render_story_map.js output/story.md output/story.svg` を実行する。作業用の `01-story.mmd` も入力できる。SVGは全体のテーマを上端に置き、左のセクションと右のページを縦に並べる。全体が一つ、セクション数が一覧どおり、末端の数が本編枚数と一致することを確認する。所属、番号、文言、文字の欠けも点検する。以前のSVGがある場合は図の変更後に再描画し、同じ出力先とZIPに最新の図を含める。
+4. ZIP作成後は `--published` と `--zip` を併記して同梱内容を照合する。展開して直下の `index.html` と `story.md` がそれぞれ単体の納品物とバイト単位で一致し、相対参照が解決することを確かめる。編集中にHTML・順序・時間が変わったら最新の保存結果からやり直す。
+
+```text
+python .github/skills/01-lt-slide-story/scripts/story_map.py check --story .lt-slide-work/01-story.yaml --blueprint .lt-slide-work/02-blueprint.yaml --html output/index.html --published output/story.md --zip output/index_html.zip --require-contract
+```
 
 ## Quality Gate
 
 - `validate_deck.py` 成功
 - `validate_pdf.py` 成功
+- `story_map.py check` が `--published` と `--zip` の両方を指定して成功。`story.md` の公開内容を確認済み
 - 通常表示に上下左右の表示余白がある
 - `A` reveal allが現在スライドだけを完成状態にする
 - `P` overviewが使える
@@ -128,4 +154,4 @@
 - PDFページ寸法が960x540pt近似である
 - シリーズでは、上記の品質ゲートを各 `output_dir` のデッキに対して満たす
 
-最終回答では、HTML、PDF、ZIP、ページ数、検証結果だけを簡潔に示す。
+最終回答では、HTML、PDF、`story.md`、ZIP、ページ数、検証結果だけを簡潔に示す。

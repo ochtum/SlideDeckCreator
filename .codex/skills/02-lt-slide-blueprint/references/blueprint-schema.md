@@ -4,9 +4,37 @@
 
 Storyに `narrative_brief` があれば、同じ確認済みファイルを指す `data_file` と同じ `content_sha256` をトップレベルへ引き継ぐ。相対パスはBlueprintの場所に合わせる。形式・局所修正の旧資料との互換性は `../../01-lt-slide-story/references/narrative-brief.md` を参照する。
 
+StoryとBlueprintは同じ作業ディレクトリで `01-story.mmd` を参照する。`story_map` は `data_file` と `content_sha256` の2項目だけを持つ。スライド上の `roadmap.items` は別に扱う。新規と移行済みのデッキは `story_map` を必須とする。未宣言の旧資料を局所修正する場合だけ移行を後回しにできる。公開時は01で既存の投影順と手編集したラベルの意図を保って旧図を3階層に移行し、02で継承・検証する。
+
+Mermaidの `flowchart LR` では、全体・セクション・ページをそれぞれ独立した行に宣言する。矢印は所属を表す。`overall --> sec_xxx` と `sec_xxx --> s01` の2種類だけを別々の行に書く。
+
+- `overall` は一つで、ラベルは `全体のテーマ：発表全体で伝える一文` とする。一文はその回の `story.core_claim` と一致させる。
+- 各 `sec_xxx` は `overall` の子とし、`セクション名：そのセクションで伝える一文` を書く。各セクションに1枚以上の連続したページを割り当てる。
+- ページは末端のノードだけを数える。表紙・自己紹介・謝辞を含む `live` の各ページを既存の `slide.id` で一度だけ宣言し、所属する一つのセクションからつなぐ。`物理ページ番号. セクション名：そのページで伝えること` の形式にし、親のセクション名を使う。内部の `role` や `flow_phase` の値に置き換えない。ページの宣言順と物理ページ番号を投影順に合わせる。`appendix` と `reference` は含めない。
+
+Storyの `project.title`、`project.duration_minutes`、設定済みの `project.time_budget` を同じ値で引き継ぐ。全ページの `id`、`delivery_scope`、`title` を維持し、発表の長さを問わず全 `live` ページで `delivery.estimated_seconds` を継承する。次の例は2セクション、投影3ページに相当する。
+
+```mermaid
+flowchart LR
+    overall["全体のテーマ：AIの質問を顧客との確認に使うと、曖昧な依頼を具体的な要件にできる"]
+    sec_issue["問題提起：商談を共有する目的が分からないと、必要な情報を決められない"]
+    sec_proposal["提案：質問表とモックを使い、顧客が次に取る行動を確かめる"]
+    s01["1. 問題提起：「商談を共有したい」だけでは、担当者が休んだ日に何をすべきか分からない"]
+    s02["2. 提案：AIと作った質問表で、誰がどんなときに困ったかを聞く"]
+    s03["3. 提案：モックを顧客と試し、返信がなければ金曜に電話すると決める"]
+    overall --> sec_issue
+    overall --> sec_proposal
+    sec_issue --> s01
+    sec_proposal --> s02
+    sec_proposal --> s03
+```
+
 ```yaml
 schema_version: 1
 source_story: "./01-story.yaml"
+story_map: # 01-story.yamlから同じ値を継承
+  data_file: 01-story.mmd
+  content_sha256: "<01で記録したSHA-256>"
 design_system:
   id: trustworthy-blue
   version: 1.0.0

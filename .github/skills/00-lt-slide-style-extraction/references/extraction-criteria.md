@@ -7,7 +7,7 @@
 | Area | Observe | Convert to a rule only when |
 | --- | --- | --- |
 | Presenter stance | 専門家・実験者・伴走者のどこから話すか | 独立した複数資料で同じ立ち位置が確認できる |
-| Narrative | 疑問、条件、試行、失敗、発見、結果、実務評価の順序 | 順序が学習効果や理解の流れに寄与している |
+| Narrative | 導入、問題、提案、理解の依存関係、抽象度の往復、境界、結び | 役割・接続理由・適用条件を説明でき、本人由来かAI案かを区別できる |
 | Headings | 説明、問い、独り言、感情、結論、転換の比率 | 文型、目的、使う場面、使わない場面を説明できる |
 | Voice | 文末、文長、疑問符、感嘆符、三点リーダー、呼びかけ | 使用場面と上限を定義できる |
 | Emotional beats | curiosity、skepticism、challenge、failure、discovery、success、reflection | 前後の具体的な情報と結び付いている |
@@ -66,7 +66,7 @@ status: contextual
 
 - 3資料以上かつ、異なるテーマまたは異なる発表時期で確認できる場合: `shared` の候補とする。
 - 2資料で確認できる場合: `candidate` とし、原則として `SHOULD` または `MAY` に限定する。
-- 1資料だけの場合: `deck-specific` とし、恒常ルールへ昇格させない。
+- 1資料だけの場合: `deck-specific` または再利用検討用の `candidate` とし、恒常ルールへ昇格させない。構成では `contextual` / `MAY` とする。
 - 同一シリーズ、同一テーマ、同一テンプレート内の繰り返し: 出現回数には含めるが、独立した根拠として過大評価しない。
 - 最近の複数資料でのみ確認できる場合: `emerging` 候補として扱う。
 - 特定テーマ、発表時間、シリーズでのみ成立する場合: `contextual` として扱う。
@@ -74,6 +74,7 @@ status: contextual
 - 視覚情報や話者ノートを取得できない場合: 該当領域を `unknown` とし、補完や推測をしない。
 - テーマや発表目的だけで説明できる特徴: `deck-specific` または `contextual` とする。
 - 新しい資料1件だけで、複数資料に支えられた `stable` ルールを上書きしない。
+- 構成の来歴と独立性は `narrative-patterns.md` に従う。AI生成・同一発表の改訂を独立件数へ加算しない。明示的希望は観測と別の根拠として即時適用する。
 
 ## Observation And Application
 

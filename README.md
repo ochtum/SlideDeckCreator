@@ -10,6 +10,7 @@
 ## 特徴
 
 - 記事入力でも、発表で伝える目的から説明順を組み立てる。記事順の保持指定がある場合は `section-faithful` を使用
+- 全体のテーマ、各セクションで伝えること、ページごとの説明をMermaidの3階層で設計し、完成版の図と進行表を `story.md` として配布
 - 内容を「話す」「画面で伝える」「補足に残す」に分け、原文との対応を維持
 - 短い要点メモを基本にし、必要なページだけ発話例を併記。配置後に画面とノートを一緒に確認して調整
 - 1280×720のHTMLスライド、発表者ビュー、PDF、配布ZIPを生成
@@ -25,10 +26,10 @@
 | Skill                          | 役割                                             | 主な成果物                              |
 | ------------------------------ | ------------------------------------------------ | --------------------------------------- |
 | `00-lt-slide-style-extraction` | 過去資料から話し方・構成・視覚傾向を抽出（任意） | `config/slide-style-profile.md`         |
-| `01-lt-slide-story`            | 原稿を時間配分・台本付きのストーリーへ変換       | `.lt-slide-work/01-story.yaml`          |
+| `01-lt-slide-story`            | ページごとに話す内容と順番、時間、ノートを設計   | `.lt-slide-work/01-story.mmd`、`01-story.yaml` |
 | `02-lt-slide-blueprint`        | レイアウト、図解、文字量、アニメーションを設計   | `.lt-slide-work/02-blueprint.yaml`      |
 | `03-lt-slide-visuals`          | 必要な画像を生成・整理                           | `.lt-slide-work/visuals-manifest.yaml`  |
-| `04-lt-slide-build`            | HTML、発表者ビュー、PDF、配布物を構築            | `output/index.html`、`output/index.pdf` |
+| `04-lt-slide-build`            | HTML、発表者ビュー、PDF、登壇用の進行表を構築   | `output/index.html`、`index.pdf`、`story.md`、`index_html.zip` |
 | `05-lt-slide-review`           | 視覚崩れと内容忠実性を実ブラウザで検証           | `.lt-slide-work/review/`                |
 | `06-lt-slide-editor`           | HTMLへブラウザ内エディタを追加                   | 編集可能な `output/index.html`          |
 | `07-lt-design-system-manager`  | 複数のデザインシステムを管理（任意）             | `config/design-systems/`                |
@@ -87,12 +88,13 @@ config/
 
 ## クイックスタート
 
-Codexでこのリポジトリをワークスペースとして開き、原稿、発表時間、タイトル、見出しの扱いを指定します。
+Codexでこのリポジトリをワークスペースとして開き、原稿、発表時間、タイトル、一番伝えたいこと、見出しの扱いを指定します。依頼や指定した結論から中心のメッセージが分からない場合は、01で「今回の発表で、聴衆に一番伝えたいことは何ですか？」と確認します。すでに伝えてある内容は聞き直しません。
 
 ```text
 input/article.mdを使って、30分のLTスライドを作成してください。
 
-タイトル：記事から伝えたいタイトル
+タイトル：AIと進める要件定義
+一番伝えたいこと：AIで下書きにかかる時間を減らし、その時間を顧客との要件の確認に使おう。
 見出し：記事のセクションと順番をそのまま使う
 構成：1セクション＝1スライド
 出力：01-lt-slide-storyから06-lt-slide-editorまで実行する
@@ -144,11 +146,37 @@ $06-lt-slide-editor
 
 投影面の文章をそのまま読み上げるのではなく、背景、具体例、読み方、判断理由をSpoken Noteへ分離します。
 
+## 話す順番を確認・修正する
+
+01では、本人が一番伝えたいことから各セクションのテーマを決め、各ページで説明することへ展開します。ページ本文を書く前に `.lt-slide-work/01-story.mmd` を作ります。矢印はテーマの親子関係を表し、登壇順は末端のページ番号で示します。次は商談管理の例です。
+
+```mermaid
+flowchart LR
+    overall["全体のテーマ：顧客との合意を設計まで引き継ぎ、手戻りを減らす"]
+    sec_req["要件定義：担当者が休んでも同僚が動ける条件を顧客と決める"]
+    overall --> sec_req
+    s01["1. 要件定義：誰と何を共有するかを聞き、電話すべきか迷った場面を特定する"]
+    s02["2. 要件定義：モックを試し、木曜までに返信がなければ金曜に電話すると決める"]
+    sec_req --> s01
+    sec_req --> s02
+
+    sec_design["基本設計：合意した行動を画面から判断できるようにする"]
+    overall --> sec_design
+    s03["3. 基本設計：次の作業と期日を保存し、同僚が確認できるようにする"]
+    sec_design --> s03
+```
+
+図を直すときは、元のページIDを保って、話題・物理番号・順番・矢印を更新します。02以降はこの図を使って設計と出力を照合します。[図の書き方と修正手順](.codex/skills/01-lt-slide-story/references/story-map.md) を参照してください。
+
+04では完成したHTMLと照合し、全体のテーマ、各セクションのテーマとページ範囲、各ページの進行表、3階層のMermaid図を `output/story.md` に出力します。補足と参考資料は末尾に別掲します。同じMarkdownをZIPにも含めます。シリーズは各回の出力先にそれぞれ作ります。
+
 ## 生成物
 
 ```text
 .lt-slide-work/
+├─ 00-narrative-brief.yaml
 ├─ source-sections.yaml
+├─ 01-story.mmd
 ├─ 01-story.yaml
 ├─ 02-blueprint.yaml
 ├─ visuals-manifest.yaml
@@ -162,6 +190,7 @@ $06-lt-slide-editor
 output/
 ├─ index.html
 ├─ index.pdf
+├─ story.md
 ├─ assets/
 └─ *.zip
 ```
@@ -293,6 +322,7 @@ node .codex/skills/06-lt-slide-editor/scripts/serve_editor.js output/index.html
 - 見出し・主張の主語、行為者、変更対象、述語
 - Spoken Noteの構造とページ固有性
 - 発表時間とページごとの説明量
+- Mermaidと本編のページ数・ID・投影順、進行表と配布ZIPの一致
 - レイアウトの見切れ、重なり、余白不足
 - アニメーション完了状態と段階表示
 - 発表者ビューの台本、問い、タイマー、スクロール
@@ -305,6 +335,7 @@ node .codex/skills/06-lt-slide-editor/scripts/serve_editor.js output/index.html
 python .codex/skills/02-lt-slide-blueprint/scripts/validate_blueprint.py .lt-slide-work/02-blueprint.yaml
 python .codex/skills/04-lt-slide-build/scripts/validate_deck.py output/index.html
 python .codex/skills/04-lt-slide-build/scripts/validate_pdf.py output/index.pdf output/index.html
+python .codex/skills/01-lt-slide-story/scripts/story_map.py check --story .lt-slide-work/01-story.yaml --blueprint .lt-slide-work/02-blueprint.yaml --html output/index.html --published output/story.md --zip output/index_html.zip --require-contract
 node .codex/skills/05-lt-slide-review/scripts/review_deck.js output/index.html --story .lt-slide-work/01-story.yaml --blueprint .lt-slide-work/02-blueprint.yaml --out .lt-slide-work/review
 ```
 

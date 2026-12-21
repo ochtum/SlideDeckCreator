@@ -1,4 +1,4 @@
 interface:
   display_name: "01_ストーリー生成"
-  short_description: "本人の流れを優先し、未指定なら構成案を確認してからStoryを作ります"
-  default_prompt: "Use $01-lt-slide-story to follow my intended flow, or propose one using my narrative profile and wait for my confirmation before writing detailed slides and notes."
+  short_description: "一番伝えたいことを確認し、全体・セクション・ページのテーマをMermaidで示します"
+  default_prompt: "Use $01-lt-slide-story. Confirm only what is missing about my main message and intended flow. For a development walkthrough, settle the application, users, scope and reasons for each decision before mapping slides. Show the overall, section and page themes in a three-level Mermaid tree."

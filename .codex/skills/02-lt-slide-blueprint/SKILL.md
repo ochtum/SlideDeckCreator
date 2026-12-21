@@ -18,6 +18,7 @@ description: .lt-slide-work/01-story.yaml を .lt-slide-work/02-blueprint.yaml �
 ```text
 .lt-slide-work/
 ├─ 01-story.yaml
+├─ 01-story.mmd
 └─ 02-blueprint.yaml
 
 config/
@@ -29,7 +30,7 @@ config/
 
 ## Series Mode
 
-ルートの `01-story.yaml` が `kind: lt-slide-series` なら、`../01-lt-slide-story/references/series-schema.md` を読み、`parts` を `order` 順に処理する。各パートの `story_file` から、対応する `blueprint_file` を作る。単発用のルート `02-blueprint.yaml` を流用したり、複数パートを一つの設計図へ連結したりしない。
+ルートの `01-story.yaml` が `kind: lt-slide-series` なら、`../01-lt-slide-story/references/series-schema.md` を読み、`parts` を `order` 順に処理する。各パートの `story_file` と同じディレクトリの `01-story.mmd` を読み、対応する `blueprint_file` を作る。単発用のルート `02-blueprint.yaml` を流用したり、複数パートを一つの設計図へ連結したりしない。
 
 - 各設計図は、そのパートの `duration_minutes`、`target_slide_count`、`learning_goal` だけを対象にする。
 - 各パートに表紙、今日のゴール、具体的なHowまたはDemo、Takeaway、recap、thanksを残す。
@@ -53,12 +54,21 @@ config/
 
 ## Workflow
 
-0. 新規Storyの `narrative_brief` を `../01-lt-slide-story/references/narrative-brief.md` に従って検証し、未確認なら01へ戻して回答を待つ。局所修正の旧Storyは新契約へ強制移行しない。確認済みの参照とハッシュをBlueprintへ引き継ぎ、出力後に `../01-lt-slide-story/scripts/validate_narrative_brief.py --story <story.yaml> --blueprint <blueprint.yaml>` を実行する。新規制作では `--require-contract` を付ける。
+提案・実装例・構成図の表現は `../01-lt-slide-story/references/presentation-quality.md` の「具体物・図・注釈の選び方」に従う。提案の効果説明を細かい構成図へ置換せず、実画面・依頼文・責任を分けた構成図から、ページの問いに合う具体物を選ぶ。図の矢印には呼び出し・応答・画面更新など方向ごとの意味を持たせる。
+
+進行表示を依頼された場合は、承認された章構成を使い、現在位置を区別する。章数・文言・フッター位置を固定のテンプレートにしない。コミュニティ紹介などの追加ページは指定位置へ置き、既存の自己紹介設定を保ち、紹介時間・ページ番号・後続の接続を調整する。
+
+0. 新規Storyの `narrative_brief` を `../01-lt-slide-story/references/narrative-brief.md` に従って検証し、未確認なら01へ戻して回答を待つ。`story.core_claim` を読み、導入で扱う課題、具体例で強調する点、まとめの結論を決める。局所修正の旧Storyは新契約へ強制移行しない。確認済みの参照とハッシュをBlueprintへ引き継ぎ、出力後に `../01-lt-slide-story/scripts/validate_narrative_brief.py --story <story.yaml> --blueprint <blueprint.yaml>` を実行する。新規制作・全面改稿では `--require-contract --require-core-claim` を付ける。
+0a. 一つのシステムの開発を追う場合は、ブリーフの `intent.development_scenario` と `intent.beats` を [開発シナリオの手順](../01-lt-slide-story/references/development-scenario.md) に照らし、上記の新規・全面改稿の検証に `--require-development-scenario` を加える。冒頭では利用者の困りごとと作るものを見せ、構成図は選定条件が分かる場面に置く。各章では前段の成果物のどの条件を使うか、AIの案を誰がどう判断するかを具体的な表示項目で示す。題材や前提が変わっていたら割り付け前に01で直す。
 1. `.lt-slide-work/01-story.yaml` が単発ストーリーかシリーズマニフェストかを確認する。シリーズなら `Series Mode` に従って各パートを処理する。各スライドの `speaker_cue`、`spoken_note`、`reader_context`、`connection_from_previous`、`delivery`、`delivery_scope`、`knowledge_unit_ids`、`comprehension_check_ids`、`citation_ids` を同じIDの設計図へそのまま引き継ぐ。`section-faithful` では `source_section_ids` と `talk_track` も変更せず引き継ぐ。`semantic_clarity.surface_text` と `talk_track.beats[].visible_text` は可視文の確定データとして、title、message、text、visual.annotations、実際に描画する `content_model.data` / `focus` / `highlight` のいずれかへ文字列を省略せず残す。検証専用の任意キーへ置くだけでは可視実装とみなさない。phaseに属するliveページには `question_spine` の問い・答え・接続を `phase_context` として引き継ぐ。Storyの `roadmap` はトップレベルと道筋スライドの `content_model.data.steps` へ変更せず引き継ぐ。`source_asset_inventory` があれば、対象パートに割り当てられた提供画像・表・コードを先に確認する。Storyの `style_profile.status` が `applied` の場合だけプロファイルを読み、`applied_rule_ids` に対応する表現を設計する。入力に根拠のない感情、失敗、記号、短文スライドを追加してはならない。
 1a. Storyに `design_system` があればregistryから同じID/versionのspecを読み、`design_system` を設計図へ変更せず引き継ぐ。theme、component、motionはspec tokenから解決し、別の色へ即興で置換しない。選択済みIDが見つからなければfallbackせず停止する。`full-equivalence` では各スライドの `source_unit_ids` も変更せず引き継ぐ。
+1b. 単発または各パートの `story_map.data_file` から `01-story.mmd` を開く。Mermaidの `flowchart LR` を左から「全体のテーマ → セクション → ページ」と読み、`overall` の一文が `story.core_claim` と一致することを確認する。各ページの説明が所属セクションのテーマを、各セクションが発表全体の主張をどう支えるかを確かめて、見出し、図の読解順、最初に見せる情報を決める。投影順はページの宣言順と物理ページ番号で読み取る。表紙・自己紹介・謝辞を含む `live` の各ページを末端のノードと `slide.id` で照合する。全体とセクションのノードを投影枚数に加えない。補足・参照ページは図から外す。問いや補足は `question_spine` と話者ノートで扱う。図を一律に投影用のページへ追加しない。
+   本題の見出しと要点を投影順に読み、章の切替や長い例の後で、例から分かったことが次の判断にどう使われるかを画面で追えるようにする。手順の説明だけが続くときは、前の例の結果を次の比較表の条件に使うなど、話のつながりを見せる。
+1c. 新規・移行済みのStoryでは `story_map` の2項目（`data_file` と `content_sha256`）を `02-blueprint.yaml` のトップレベルに変更せず継承する。出力後に `python .codex/skills/01-lt-slide-story/scripts/story_map.py check --story <01-story.yaml> --blueprint <02-blueprint.yaml> --require-contract` を対象ごとに実行する。図を手で直した形跡や対応のずれがあれば、手で付けたセクション名を保ち、01で話す内容・順番・ページ対応を整え、設計図も更新する。旧資料の扱いは `references/blueprint-schema.md` に従う。
 2. 各スライドに1つの `layout` と、実際に描画する1つの `visual_anchor` を割り当てる。`figure-patterns.md` に従い、知識型と読解タスクから表現を選び、`representation_reason` と `accuracy_constraints` を残す。表・フロー・設定・コード・プレイブックを表示する場合だけ、後工程がそのまま描画できる非空の `content_model` を置く。`content_model` には表の列と行、フローのvariant・ノード・矢印、設定・コマンド・チェックリストの実データを置く。`section-faithful` ではレイアウトを先に決めて記事内容を収めるのではなく、`talk_track` の `visible_text` と同じ節のartifactをすべて配置できる表現を選ぶ。
 2a. `role: profile` は `profile-three-zone` とし、`presenter.json` の表示名、任意の `name_note`、bio、links、有効画像、QRラベル以外の可視本文を設計しない。`name_note` はユーザーが設定した場合だけ、表示名に関連づく短い注釈として `visual.annotations` とアニメーション対象へ置ける。`conclusion_zone` を作らず、`text.conclusion`、`bullets`、`details`、`anchor_labels` は空にする。テーマへの接続は変更せず引き継いだ `spoken_note` に残す。
 2b. `presentation-quality.md` の全体像・関係・境界を図へ反映する。主題と参照先は囲み・見出し・ラベル等で区別し、矢印に参照／入力／判断等の意味を持たせる。既存のflowやhierarchyで表し、対象名だけのカード列にしない。実装例は全体図のどの部分かを示す。Storyの意図を変える図や順序変更が必要なら01へ戻す。
+2c. 同参照の「ページの目的・所属工程・追加する説明」「名前より役割と動作を伝える」に従い、制作物や工程の切替と、全体図上の現在位置を画面で識別できるようにする。スキル名や番号だけに説明を任せず、日本語の役割と必要な正式名の優先順位を設計する。図で順序・分岐・AIの作業を伝える場合も、単なる一覧表へ戻さない。
 3. 1280x720座標で `title_zone`, `text_zone`, `visual_zone`, `conclusion_zone`, `footer_zone` を定義する。
 3a. dual-useではStoryの `information_layers` を `glance`、`explanation`、`reader_support` として実装する。短い条件と可視出典だけを `reader_support` / `citation_zone` に置き、詳細はappendix/referenceへ分割する。essentialな知識をspoken-noteだけへ退避しない。
 4. テキスト量、文字サイズ、行数を確定する。収めるために `semantic_clarity.claims[].surface_text` の主語、行為者、変更対象、述語を削らない。長い場合はレイアウト、改行、本文の優先順位を調整し、意味を省略した短文化はStoryへ戻して契約ごと直す。
