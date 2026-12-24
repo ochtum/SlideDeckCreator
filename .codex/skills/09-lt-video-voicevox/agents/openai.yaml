@@ -1,0 +1,4 @@
+interface:
+  display_name: "09_LT動画のVOICEVOX音声生成"
+  short_description: "VOICEVOXで猫宮姉妹の声を切り替え、発音と字幕の時刻を調整します"
+  default_prompt: "$09-lt-video-voicevox で台本をVOICEVOXの音声とタイムラインに変換し、猫宮姉妹の台本では月乃と星乃の声と呼び方を確認してください。"

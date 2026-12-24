@@ -17,6 +17,8 @@ description: .lt-slide-work/02-blueprint.yaml から画像アセットを生成�
 
 ```text
 .lt-slide-work/
+├─ 01-story.yaml
+├─ 01-story.mmd
 ├─ 02-blueprint.yaml
 ├─ visuals-manifest.yaml
 └─ visuals/
@@ -35,7 +37,7 @@ description: .lt-slide-work/02-blueprint.yaml から画像アセットを生成�
 
 ## Series Mode
 
-ルートの `01-story.yaml` が `kind: lt-slide-series` なら、`../01-lt-slide-story/references/series-schema.md` の `parts` を `order` 順に処理する。各パートの `blueprint_file` だけを読み、そのパートのディレクトリに `visuals/` と `visuals_manifest_file` を置く。
+ルートの `01-story.yaml` が `kind: lt-slide-series` なら、`../01-lt-slide-story/references/series-schema.md` の `parts` を `order` 順に処理する。各パートの `story_file`、同じディレクトリの `01-story.mmd`、`blueprint_file` を読み、そのパートのディレクトリに `visuals/` と `visuals_manifest_file` を置く。
 
 - アセットIDとファイル名はパート内で完結させる。別パートの `visuals/` を参照しない。
 - 同じ提供画像を複数パートで使う場合も、各パートのマニフェストに解決済みの参照を記録する。
@@ -46,6 +48,9 @@ description: .lt-slide-work/02-blueprint.yaml から画像アセットを生成�
 1. 単発は `.lt-slide-work/02-blueprint.yaml`、シリーズは各パートの `blueprint_file` の `visual_assets` を読む。対応するストーリーの `source_asset_inventory` も読み、採用済みの提供画像が `visual_assets` に漏れていないことを確認する。
 1a. Blueprintに `design_system` があればregistryから同じID/versionのspecを読み、生成画像のpalette、明暗、形、質感をそのtokenへ合わせる。ID/versionをvisuals manifestへ引き継ぐ。選択済みspecが見つからない場合は内蔵paletteへfallbackせず停止する。
 1b. 20分以上では、画像を作る前に `../01-lt-slide-story/references/explanation-depth.md` の `visible_anchors` と `talkability.md` の `speaker_cue.point_at` を確認する。説明中に指す文字・値・コード・表を生成画像へ焼き込まず、正確に読めるHTML/SVG側へ残す。
+1c. 新規・移行済みの単発デッキと各パートで、StoryとBlueprintの `story_map` を `python .github/skills/01-lt-slide-story/scripts/story_map.py check --story <01-story.yaml> --blueprint <02-blueprint.yaml> --require-contract` で照合する。未移行の旧資料の局所修正は `../02-lt-slide-blueprint/references/blueprint-schema.md` に従う。
+1d. `story_map.data_file` が指す `01-story.mmd` の `flowchart LR` で、全体のテーマから各セクション、そのページへとたどる。図版を使うページの `slide.id` と一致する末端のノードを探し、その説明が親のテーマを、親のテーマが発表全体の主張をどう支えるかを確認する。話す順番はページの宣言順と物理ページ番号で確かめる。それまでに説明した内容を前提に図版の対象・範囲・強調を決める。補足・参照ページの図版は設計図で確認する。たとえば前章で合意した利用条件が次章の構成図のどの箇所に関わるかを確かめる。不足するラベルや注釈は02へ戻してHTML/SVGで示す。編集用Mermaid自体を画像素材として配布しない。
+1e. 開発シナリオでは冒頭の利用者・困りごとに合う具体物を選ぶ。モック、設計例、テスト例で同じ役割・入力値・操作結果を追えるようにし、要件変更で変わる値は変更前後を区別する。設計の前提や補足機能を、冒頭で作ると約束した機能として描かない。
 2. `required: true` の各資産について、生成、既存画像のコピー、または不要判定を行う。提供画像は再生成せず、元ファイルをコピーして `provided` と記録する。採用した表・コード・設定例は画像化せず、後工程のHTML `content_model` へ引き継ぐ。
 
 ## Source Asset Rights
@@ -76,7 +81,10 @@ description: .lt-slide-work/02-blueprint.yaml から画像アセットを生成�
 ## Presenter And QR Assets
 
 - 発表者画像は顔や主役を中央に置き、必要なら正方形へクロップする。元画像を上書きしない。
-- QRは再生成せず、提供画像をそのままコピーする。リサイズ時は最近傍補間を使い、余白を維持する。
+- 発表者設定などで既存QRの再利用が指定されている場合は、再生成せず提供画像をそのままコピーする。リサイズ時は最近傍補間を使い、余白を維持する。
+- リポジトリ・コミュニティなどのURLへQRの追加を依頼された場合は、参照先を確定して機械生成する。添付画像のQRを使う場合はデコードしてURLを確認し、読み取れない参照先を推測しない。提供QRをそのまま使う指定がなければ、確認したURLから鮮明なQRを新規生成してよい。QRを画像生成モデルで描かない。
+- URLとQRには「サンプルソース」「開催情報」など参照先の用途が分かるラベルを付ける。表示サイズと白い余白を確保し、元画像と最終HTML・PDF相当の表示から同じURLを読み取れるか検証する。機械でのデコードとスマートフォン実機での確認は区別して報告する。
+- 実画面を依頼された場合は、利用可能な提供画像や実アプリの撮影を使い、実画面としてモックや生成画像を代用しない。ローカル・公開環境などの撮影条件を記録する。実画面を用意できなければ、その制約を伝えて素材や代替を相談する。
 - 出力名は設計図に従い、相対パスを使う。
 
 ## Prompt Construction

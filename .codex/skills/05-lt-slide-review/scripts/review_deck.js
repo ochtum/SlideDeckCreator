@@ -133,6 +133,21 @@ function validateContracts(args) {
   if (failures.length) return { paths, checks, failures };
 
   const python = args.python || (process.platform === "win32" ? "python" : "python3");
+  const narrativeBrief = runPythonCheck(
+    python,
+    path.join(paths.root, ".codex", "skills", "01-lt-slide-story", "scripts", "validate_narrative_brief.py"),
+    ["--story", paths.story, "--blueprint", paths.blueprint],
+  );
+  const storyZip = path.resolve(path.dirname(args.html), "index_html.zip");
+  const storyMap = runPythonCheck(
+    python,
+    path.join(paths.root, ".codex", "skills", "01-lt-slide-story", "scripts", "story_map.py"),
+    [
+      "check", "--story", paths.story, "--blueprint", paths.blueprint,
+      "--html", path.resolve(args.html), "--published", path.resolve(path.dirname(args.html), "story.md"),
+      ...(fs.existsSync(storyZip) ? ["--zip", storyZip] : []),
+    ],
+  );
   const knowledge = runPythonCheck(
     python,
     path.join(paths.root, ".codex", "skills", "01-lt-slide-story", "scripts", "validate_knowledge_contract.py"),
@@ -252,6 +267,8 @@ function validateContracts(args) {
     );
   }
   checks.push(
+    { name: "narrative-brief", ...narrativeBrief },
+    { name: "story-map", ...storyMap },
     { name: "knowledge-contract", ...knowledge },
     { name: "semantic-clarity", ...semanticClarity },
     { name: "spoken-notes", ...spoken },

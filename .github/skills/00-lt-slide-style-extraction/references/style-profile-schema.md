@@ -69,6 +69,8 @@
 
 疑問、条件、試行、失敗、発見、結果、実務評価など、ストーリーの流れを記録する。
 
+新しく分析する構成は `narrative-patterns.md` に従い、`Reusable Patterns` の `dimension: narrative` としてmoves・接続理由・適応方法・不適用条件を持たせる。口調や装飾とは別に扱う。既存ルールにこの追加フィールドを一律に補完する必要はない。
+
 ### Heading And Voice
 
 見出し、文末、文長、疑問符、感嘆符、三点リーダー、呼びかけなどを記録する。
@@ -167,11 +169,12 @@
 
 ### Evidence Basis Types
 
-- `observed-pattern`: 複数資料で確認できた表現パターン。
+- `observed-pattern`: 資料で観察したパターン。1件だけの場合は候補であり恒常傾向ではない。
 - `observed-overuse`: 過去資料で過剰使用または品質低下が確認できた。
 - `absence-pattern`: 独立した複数資料で一貫して避けられている。
 - `quality-policy`: 可読性、技術的正確性、発表品質を守るための方針。
 - `safety`: 体験や事実の捏造を防ぐための方針。
+- `user-preference`: 本人の現在の明示的希望、または本人が肯定した変更。観察された習慣や一般的な品質基準と混ぜない。
 
 ### Strength Rules
 
@@ -180,6 +183,7 @@
 - `MAY` は、候補、emerging、contextualな表現に使う。
 - `MUST NOT` は、過剰適用、事実捏造、技術的不正確さ、可読性低下を防ぐために使う。
 - 観察頻度と適用強度を同一視しない。
+- `user-preference` は観測3件を待たず適用できる。根拠に本人の言葉と対象範囲を残す。構成パターンの観測数・stable判定は `narrative-patterns.md` の来歴と独立した発表群で評価する。
 - `MUST NOT` が `quality-policy` または `safety` に基づく場合、通常の出現件数3件を必須としないが、理由を明記する。
 
 ## Negative Patterns Format
@@ -243,6 +247,7 @@
 - `speaker_notes` は `available` または `unavailable`。
 - `supports` には `Reusable Patterns` のIDだけを書く。
 - `Reusable Patterns.evidence` と `Evidence Sources.supports` は相互参照できるようにする。
+- 構成ルールから参照する資料は `provenance.kind`、`artifact_group`、`locator` を持つ（詳細は `narrative-patterns.md`）。AI案やその派生物、本人の希望は、独立した本人の発表の件数へ加算しない。
 
 ## Application Limits Format
 

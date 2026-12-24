@@ -1,4 +1,4 @@
 interface:
   display_name: "01_ストーリー生成"
-  short_description: "記事の節と話す内容を対応づけ、時間設計したStoryを作ります"
-  default_prompt: "Use $01-lt-slide-story to preserve each source section, write its talk track before slide content, and save the timed story at .lt-slide-work/01-story.yaml."
+  short_description: "一番伝えたいことを確認し、全体・セクション・ページのテーマをMermaidで示します"
+  default_prompt: "Use $01-lt-slide-story. Confirm only what is missing about my main message and intended flow. For a development walkthrough, settle the application, users, scope and reasons for each decision before mapping slides. Show the overall, section and page themes in a three-level Mermaid tree."

@@ -4,6 +4,18 @@
 
 次のキーをこの順で使う。YAML文字列は必要に応じて引用する。
 
+新規制作、全面改稿、配布時は [story-map.md](story-map.md) に従う。下の既存v2例を使う場合も、同じ場所に `01-story.mmd` を作り、トップレベルへ次の参照を追加する。図の `overall` は `story.core_claim` と同じ一文、`sec_*` は各セクションで伝える一文とし、どちらも `slides` に数えない。末端だけを各 `live` ページの `id` に対応させ、ラベルは `1. セクション名：話す内容` の形式とする。番号は投影順で、セクション名は親と進行表に揃える。表紙、自己紹介、謝辞も含め全 `live` ページの `delivery.estimated_seconds` を設定する。
+
+```yaml
+story_map:
+  data_file: 01-story.mmd
+  content_sha256: "<story_map.py plan で確認した値>"
+```
+
+新規制作・全面改稿では `narrative-brief.md` の確認済みブリーフをトップレベルの `narrative_brief: {data_file: ./00-narrative-brief.yaml, content_sha256: <確認済みハッシュ>}` で参照する。シリーズのパートでは相対パスを `../../00-narrative-brief.yaml` とする。旧Storyの局所修正では省略できる。ブリーフをページ原稿の代わりにせず、同意済みの目的・範囲・順序を `narrative` と `slides` へ展開する。
+
+一つのシステムの開発を追う場合は、[開発シナリオ](development-scenario.md)の確定後にページを割り付ける。`narrative.central_example` に同じ利用者・システム・困りごとを維持する。`narrative.flow[].reason` には前段の条件が次の検討を必要にした理由を、`slide_ids` には該当するページを残す。段階ごとのAIの作業、人の判断、成果物は該当ページの本文や図表で示す。
+
 ```yaml
 schema_version: 1
 project:
@@ -186,7 +198,7 @@ audience:
   misconceptions: ["避けるべき誤解"]
   desired_action: "発表後の最初の一手"
 story:
-  core_claim: "全体の主張を一文で"
+  core_claim: "確認したintent.core_claimと同じ一文。シリーズではその回で伝える一文"
   tension: "聴衆が抱える問題"
   resolution: "発表が示す解決"
   tone: business-tech

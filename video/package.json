@@ -1,0 +1,19 @@
+{
+  "name": "lt-slide-video",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "node studio.mjs",
+    "test": "node --test test.mjs player.test.mjs"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "@remotion/captions": "4.0.551",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "remotion": "4.0.551"
+  }
+}

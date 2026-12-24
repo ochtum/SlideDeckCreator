@@ -1,0 +1,40 @@
+{
+  "fps": 24,
+  "guide": "kohaku-long",
+  "delivery": {
+    "pitchScale": 0.016,
+    "intonationScale": 1.14,
+    "prePhonemeLength": 0.12,
+    "postPhonemeLength": 0.17
+  },
+  "introductions": [
+    {
+      "id": "intro-tsukino",
+      "text": "こんにちは。猫宮姉妹の姉、月乃です。",
+      "reading": "こんにちは。ネコミヤ姉妹の姉、ツキノです。",
+      "guide": "kohaku-long",
+      "pose": "wave",
+      "focus": null,
+      "pauseSec": 0.15,
+      "delivery": {
+        "speedFactor": 0.955,
+        "prePhonemeLength": 0.25,
+        "intonationScale": 1.13
+      }
+    },
+    {
+      "id": "intro-hoshino",
+      "text": "妹の星乃だよ！",
+      "reading": "妹のホシノだよ！",
+      "guide": "kohaku",
+      "pose": "wave",
+      "focus": null,
+      "pauseSec": 0.28,
+      "delivery": {
+        "speedFactor": 0.955,
+        "prePhonemeLength": 0.11,
+        "intonationScale": 1.17
+      }
+    }
+  ]
+}

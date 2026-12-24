@@ -75,6 +75,18 @@ def main():
         if story_path.exists():
             story = yaml.safe_load(story_path.read_text(encoding="utf-8")) or {}
             duration = int((story.get("project") or {}).get("duration_minutes", 0))
+    if "story_map" in story or "story_map" in data:
+        if not source_story or not story or story_path.parent != path.resolve().parent:
+            errors.append("story_map requires source_story in the same directory as the Blueprint")
+        else:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "01-lt-slide-story" / "scripts"))
+            try:
+                import story_map
+                story_map.validate(story_path, story, data)
+            except (OSError, ValueError) as exc:
+                errors.append(f"story_map: {exc}")
+            finally:
+                sys.path.pop(0)
     talkability_version = int((story.get("project") or {}).get("talkability_version", 0) or 0)
     authoring_mode = str((story.get("project") or {}).get("authoring_mode") or "")
     story_slides = {str(slide.get("id")): slide for slide in story.get("slides") or []}

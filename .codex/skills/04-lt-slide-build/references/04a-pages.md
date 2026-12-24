@@ -32,6 +32,7 @@
 - 各 `.slide` に `data-spoken-note` を埋め込む
 - 各 `.slide` に `data-reader-context` と `data-story-bridge` を埋め込む
 - 20分以上では各 `.slide` に `data-delivery-mode` と `data-estimated-seconds` を埋め込む
+- `story_map` がある場合は発表時間を問わず、各 `.slide` に `data-slide-id`、`data-delivery-scope`、`data-title` をStoryと同じ値で埋め込む。表紙・自己紹介・謝辞を含む全 `live` ページに `delivery.estimated_seconds` を `data-estimated-seconds` として設定する。補足・参考資料の秒数は進行表に加えない
 - `content_model` を持つ `.slide` に `data-content-model-type` と `data-evidence-artifact-ids` を埋め込む
 - 各 `.slide` に `data-delivery-scope`、`data-knowledge-unit-ids`、`data-comprehension-check-ids`、`data-citation-ids` をStory/Blueprintから変更せず埋め込む
 - `full-equivalence` では各 `.slide` にStory/Blueprintから変更せず引き継いだ空白区切りの `data-source-unit-ids` を埋め込む

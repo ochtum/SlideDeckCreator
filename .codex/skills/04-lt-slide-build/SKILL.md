@@ -1,17 +1,17 @@
 ---
 name: 04-lt-slide-build
-description: .lt-slide-work の成果物をもとに、最終的なライトニングトーク用スライドデッキのビルド全体を統括する。ページ構築、アニメーション、実行時コントロール、発表者ビュー、PDFエクスポート、パッケージング、ビジュアル検証を、内蔵の04a / 04b / 04c工程で順に実行する。
+description: .lt-slide-work の成果物をもとに、最終的なライトニングトーク用スライドデッキのビルド全体を統括する。ページ構築、アニメーション、実行時コントロール、発表者ビュー、PDFとストーリーの出力、パッケージング、ビジュアル検証を、内蔵の04a / 04b / 04c工程で順に実行する。
 ---
 
 # 04 LT Slide Build
 
-`.lt-slide-work/02-blueprint.yaml` と `.lt-slide-work/visuals-manifest.yaml` から、配布可能な `output/index.html`、`output/index.pdf`、`output/index_html.zip` を完成させる統合スキル。シリーズマニフェストの場合は、各パートを独立した配布物として完成させる。
+Story、Mermaid、Blueprint、画像マニフェストから、配布可能な `output/index.html`、`output/index.pdf`、`output/story.md`、`output/index_html.zip` を完成させる統合スキル。シリーズマニフェストの場合は、各パートを独立した配布物として完成させる。
 
 このスキルは細部を一手に実装しない。成果の安定性を上げるため、必ず次の内部工程へ段階的に分けて作業する。内部工程は利用者が直接呼び出すスキルではない。
 
 1. `references/04a-pages.md` - 静的スライドページ作成
 2. `references/04b-animation.md` - アニメーション付与とstep整理
-3. `references/04c-runtime.md` - ランタイム、発表者ビュー、PDF、ZIP、検証
+3. `references/04c-runtime.md` - ランタイム、発表者ビュー、PDF、`story.md`、ZIP、検証
 
 ## 発表者の言葉
 
@@ -26,12 +26,14 @@ description: .lt-slide-work の成果物をもとに、最終的なライトニ�
 │  └─ slide-style-profile.md
 ├─ .lt-slide-work/
 │  ├─ 01-story.yaml
+│  ├─ 01-story.mmd
 │  ├─ 02-blueprint.yaml
 │  ├─ visuals-manifest.yaml
 │  └─ visuals/
 └─ output/
    ├─ index.html
    ├─ index.pdf
+   ├─ story.md
    ├─ index_html.zip
    └─ assets/
 ```
@@ -47,6 +49,7 @@ output/
 ├─ part-01-start-safe/
 │  ├─ index.html
 │  ├─ index.pdf
+│  ├─ story.md
 │  ├─ index_html.zip
 │  └─ assets/
 ├─ part-02-knowledge-map/
@@ -55,10 +58,10 @@ output/
    └─ ...
 ```
 
-- 各パートの `blueprint_file`、`visuals_manifest_file`、`output_dir` だけをそのパートの入出力として使う。
-- `04a`、`04b`、`04c` をパートごとに順番に完了させる。あるパートのHTML、PDF、ZIP、assetsを他パートと共有しない。
+- 各パートの `story_file`、その隣の `01-story.mmd`、`blueprint_file`、`visuals_manifest_file`、`output_dir` を使う。`story.md` は各 `output_dir` に置く。
+- `04a`、`04b`、`04c` をパートごとに順番に完了させる。あるパートのHTML、PDF、`story.md`、ZIP、assetsを他パートと共有しない。
 - 検証、目視確認、発表者ビュー確認、PDF検証、ZIP化は各 `output_dir` ごとに完了させる。
-- 最終報告では全パートのタイトル、物理枚数、HTML/PDF/ZIPへのリンク、検証結果を列挙する。
+- 最終報告では全パートのタイトル、物理枚数、HTML、PDF、`story.md`、ZIPへのリンク、検証結果を列挙する。
 
 ## Required Reads
 
@@ -80,9 +83,11 @@ output/
 
 1. ルートの `01-story.yaml` が単発かシリーズかを確認する。単発は `.lt-slide-work/02-blueprint.yaml` と `.lt-slide-work/visuals-manifest.yaml`、シリーズは各パートの指定ファイルを検証する。`presenter.include: true` のパートでは `data_file` の `presenter.json` を読み、表示名、bio、全links、avatar/qrの `use`・`path`、QRラベルを先に検証する。Storyに `design_system` があればregistryから同じID/versionを解決し、見つからなければ内蔵テーマへfallbackせず中止する。必須画像が未解決なら先に解消する。各パートについて、`../01-lt-slide-story/scripts/validate_knowledge_contract.py --story <part-01-story.yaml> --blueprint <blueprint_file>`、`../01-lt-slide-story/scripts/validate_semantic_clarity.py --story <part-01-story.yaml> --blueprint <blueprint_file>`、`../01-lt-slide-story/scripts/validate_duration_floor.py --story <part-01-story.yaml> --blueprint <blueprint_file>`、`../01-lt-slide-story/scripts/validate_explanation_depth.py --story <part-01-story.yaml> --blueprint <blueprint_file>`、`../01-lt-slide-story/scripts/validate_talkability.py --story <part-01-story.yaml> --blueprint <blueprint_file>`、`../01-lt-slide-story/scripts/validate_roadmap.py --story <part-01-story.yaml> --blueprint <blueprint_file>`、`../02-lt-slide-blueprint/scripts/validate_visual_plan.py --story <part-01-story.yaml> --blueprint <blueprint_file>` を実行し、知識、理解確認、可視出典、主語・行為者・変更対象、本編／補足、説明時間、台本、道筋、必須ビジュアル計画のいずれかを満たさなければビルドを中止する。
 1a. `project.authoring_mode: section-faithful` では、ビルド前に `../01-lt-slide-story/scripts/validate_section_fidelity.py --manifest <source-sections.yaml> --story <part-01-story.yaml> --blueprint <blueprint_file>` を実行する。節の統合、talk trackの改変、rendererが描画しないキーへの `visible_text` 退避があれば中止する。
+1b. 単発・各パートとも `story_map.data_file` が指す `01-story.mmd` を開き、全体のテーマ（`story.core_claim`）を支える各セクションと、そのテーマを具体化するページを確認する。末端のノードを既存の `slide.id` で本編の各ページと照合し、物理ページ番号と宣言順が投影順に合い、セクションごとにページが連続することを確かめる。全体とセクションのノードは投影枚数に含めない。`python .codex/skills/01-lt-slide-story/scripts/story_map.py check --story <01-story.yaml> --blueprint <02-blueprint.yaml> --require-contract` で設計図への継承を確認する。未移行の旧資料を公開する場合は、既存の投影順と手編集したラベルの意図を保って01で3階層に移行し、02で設計図に反映する。
+1c. 開発シナリオでは、`narrative_brief.data_file` が指すブリーフの `intent.development_scenario` と `intent.beats` の内容が投影順でも追えるか確認する。前の章で分かった条件を次の章の判断材料として読めるように表示し、冒頭で困っていた人が何をできるようになるかを本編で確かめる。章を切り替えるために前のページへ戻る操作や、補足を開く操作を必須にしない。
 2. `references/04a-pages.md` の指示に従い、設計図から静的な `.slide` 群を作る。選択したdesign-system tokenをCSS custom propertiesへ解決し、HTMLへ `data-design-system-id` と `data-design-system-version` を置く。`full-equivalence` では各slideへ `data-source-unit-ids`、`section-faithful` では各節スライドへ `data-source-section-ids` を置く。ここではページ送り、発表者ビュー、複雑なアニメーション制御を作り込まない。
 3. `references/04b-animation.md` の指示に従い、静的スライドへ `data-anim`、`data-motion-reason`、step、意味上の順序、reduced motion、印刷時全表示の契約を付与する。スライドIDではなくBlueprintのselectionとtarget別指定を使い、同一stepでも線・カード・結果の役割に応じてpresetを分ける。`scripts/validate_animation_choreography.py --blueprint <02-blueprint.yaml> --html <index.html>` と `scripts/validate_animation_structure.py --html <index.html>` を実行し、Blueprintのpreset保持、targetとの互換性、選択理由、同じ意味グループへの完全割当、意味順とDOM順、タイトルの初期表示、プロフィールを除くページでの結論の最終表示を確認する。
-4. `references/04c-runtime.md` の指示に従い、固定ランタイムを適用してショートカット、一覧表示、ショートカット一覧付き発表者ビュー、同期、PDF CSS、監査、ZIP化を完成させる。
+4. `references/04c-runtime.md` の指示に従い、固定ランタイムを適用してショートカット、一覧表示、ショートカット一覧付き発表者ビュー、同期、PDF CSS、監査を実装する。配布物の作成は最終HTMLの確定後に行う。
 5. `scripts/validate_deck.py <part-output>/index.html`、`../01-lt-slide-story/scripts/validate_knowledge_contract.py --story <part-01-story.yaml> --blueprint <blueprint_file> --html <part-output>/index.html`、`../01-lt-slide-story/scripts/validate_semantic_clarity.py --story <part-01-story.yaml> --blueprint <blueprint_file> --html <part-output>/index.html`、`../01-lt-slide-story/scripts/validate_spoken_notes.py --story <part-01-story.yaml> --html <part-output>/index.html`、`../01-lt-slide-story/scripts/validate_duration_floor.py --story <part-01-story.yaml> --html <part-output>/index.html`、`../01-lt-slide-story/scripts/validate_explanation_depth.py --story <part-01-story.yaml> --blueprint <blueprint_file> --html <part-output>/index.html`、`../01-lt-slide-story/scripts/validate_talkability.py --story <part-01-story.yaml> --blueprint <blueprint_file> --html <part-output>/index.html`、`../01-lt-slide-story/scripts/validate_roadmap.py --story <part-01-story.yaml> --blueprint <blueprint_file> --html <part-output>/index.html` を各デッキに実行する。design-system選択時は `../07-lt-design-system-manager/scripts/manage_design_system.py validate-binding --root config/design-systems --story <part-01-story.yaml> --blueprint <blueprint_file> --html <part-output>/index.html` も実行する。自己紹介を含むデッキでは、さらに `python scripts/validate_presenter_binding.py --presenter config/presenter.json <part-output>/index.html` を実行する。単発の `<part-output>` は `output` とする。
 5a. `section-faithful` では、最終HTMLに対して `../01-lt-slide-story/scripts/validate_section_fidelity.py --manifest <source-sections.yaml> --story <part-01-story.yaml> --blueprint <blueprint_file> --html <part-output>/index.html` を実行する。data属性だけでなく、全beatの `visible_text` が実DOMの可視文字に存在しなければビルド失敗とする。
 6. ブラウザで全ページを1280x720表示し、初期状態、すべての途中step、全step表示状態を確認する。`scripts/validate_animation_runtime.js <part-output>/index.html` を実行し、後続要素の先出し、タイトルの遅延、プロフィールを除くページでの結論の早出しがないことを確認する。通常表示ではスライド外側に上下左右の表示余白があることも確認する。
@@ -90,9 +95,13 @@ output/
 8. 印刷プレビューでCSS用紙サイズ、余白0、全step表示を確認し、各 `<part-output>/index.pdf` を生成する。
 9. `scripts/validate_pdf.py <part-output>/index.pdf <part-output>/index.html` を各デッキに実行し、ページ数と16:9寸法を検証する。
 10. PDFをPNGへレンダリングし、全ページの見切れ、余白、背景、画像切れを確認する。
-11. 必要に応じて `05-lt-slide-review` を使い、Playwrightで視覚レビューする。
+11. `references/04c-runtime.md` の「ストーリーの公開とZIP作成」に従い、`story_map.py export` で `<part-output>/story.md` を必ず新規生成する。全体のテーマ、セクション別のテーマとページ範囲、ページ・開始・終了・セクション・話す内容の5列の進行表、3階層のMermaid図（`flowchart LR`）、末尾の補足・参照ページ一覧を検証する。HTML配布用ZIPの直下にも同じMarkdownを入れる。
+12. 必要に応じて `05-lt-slide-review` を使い、Playwrightで視覚レビューする。修正した場合は対象のHTMLとPDF、`story.md`、ZIPを再出力して再検証する。
 
 ## Integration Rules
+
+- 既存デッキの修正では `../01-lt-slide-story/references/presentation-quality.md` の「修正後の接続・まとめの再確認」を適用する。旧予告・意味対応・章表示・全体の説明順・時間を更新してから、変更に応じてHTML/PDF/ZIPを同期する。新しい意味をHTMLだけへ実装しない。
+- 公開用の `story.md` も最終HTMLに合わせて更新し、同じものをZIPに入れる。
 
 - HTML/CSS/Vanilla JavaScriptのみ。
 - 外部CDN、外部フォント、外部アイコンライブラリは禁止。
@@ -132,7 +141,8 @@ output/
 
 - `need: required` の各 `visual_plan` が、対応する `.slide` の `data-visual-plan-id` と、画像・SVG・HTML表・HTMLコードの実装へ解決されている。説明を持たない汎用カードだけでは合格にしない。
 
-- 単発は `output/index.html`、`output/index.pdf`、`output/index_html.zip`、シリーズは各 `output/<part-id>/` に同名の3ファイルが存在する
+- 単発は `output/index.html`、`output/index.pdf`、`output/story.md`、`output/index_html.zip`、シリーズは各 `output/<part-id>/` に同名の4ファイルが存在する
+- 各デッキでZIP作成後に `python .codex/skills/01-lt-slide-story/scripts/story_map.py check --story <01-story.yaml> --blueprint <02-blueprint.yaml> --html <index.html> --published <story.md> --zip <index_html.zip> --require-contract` が成功し、ZIP直下の `story.md` が単体の納品ファイルと一致する
 - 各デッキで `validate_deck.py` が成功する
 - 長い発表では各デッキで `validate_roadmap.py --story ... --blueprint ... --html ...` が成功する
 - 各デッキで `validate_animation_choreography.py`、`validate_animation_structure.py`、`validate_animation_runtime.js` が成功し、初期状態から最終stepまで意味順と完全割当を確認する
@@ -158,8 +168,8 @@ output/
 
 ## Output
 
-- 単発: `output/index.html`、`output/index.pdf`、`output/index_html.zip`、`output/assets/*`
-- シリーズ: `output/<part-id>/index.html`、`output/<part-id>/index.pdf`、`output/<part-id>/index_html.zip`、`output/<part-id>/assets/*`
+- 単発: `output/index.html`、`output/index.pdf`、`output/story.md`、`output/index_html.zip`、`output/assets/*`
+- シリーズ: `output/<part-id>/index.html`、`output/<part-id>/index.pdf`、`output/<part-id>/story.md`、`output/<part-id>/index_html.zip`、`output/<part-id>/assets/*`
 
 最終回答ではファイルへのリンク、物理枚数、検証結果だけを簡潔に示す。
 

@@ -8,6 +8,8 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 REQUIRED_HEADINGS = (
     "Metadata",
     "Presenter Stance",
@@ -58,6 +60,86 @@ def absolute_slide_count_rules(limits: str) -> list[str]:
     return findings
 
 
+def yaml_entries(text: str) -> list[dict]:
+    entries = []
+    for block in re.findall(r"```yaml\s*\n(.*?)```", text, re.S):
+        value = yaml.safe_load(block)
+        if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
+            raise ValueError("pattern/source YAML blocks must be lists of mappings")
+        entries.extend(value)
+    return entries
+
+
+def validate_narrative_patterns(patterns: list[dict], sources: list[dict]) -> list[str]:
+    """New narrative fields are opt-in; do not invent provenance for legacy rules."""
+    errors = []
+    source_map = {item.get("id"): item for item in sources if isinstance(item.get("id"), str)}
+    human_kinds = {"human-outline", "human-deck", "spoken-record"}
+    kinds = human_kinds | {"ai-draft", "user-endorsed-revision", "user-preference"}
+    for rule in patterns:
+        if rule.get("dimension") != "narrative":
+            continue
+        rid = rule.get("id", "unknown")
+        narrative = rule.get("narrative")
+        if not isinstance(narrative, dict):
+            errors.append(f"{rid}: narrative fields are required")
+            continue
+        moves = narrative.get("moves")
+        transitions = narrative.get("transitions")
+        if not isinstance(moves, list) or len(moves) < 2 or any(not isinstance(v, str) or not v.strip() for v in moves):
+            errors.append(f"{rid}: narrative.moves requires at least two nonempty moves")
+        elif not isinstance(transitions, list) or len(transitions) != len(moves) - 1 or any(not isinstance(v, str) or not v.strip() for v in transitions):
+            errors.append(f"{rid}: transitions must explain each adjacent pair of moves")
+        for key in ("adaptation", "avoid_when"):
+            if not isinstance(narrative.get(key), str) or not narrative[key].strip():
+                errors.append(f"{rid}: narrative.{key} is required")
+        refs = rule.get("evidence")
+        if not isinstance(refs, list) or not refs or any(not isinstance(ref, str) for ref in refs):
+            errors.append(f"{rid}: evidence must be a nonempty source ID list")
+            continue
+        basis = rule.get("evidence_basis") or {}
+        application = rule.get("application") or {}
+        if not isinstance(basis, dict) or not isinstance(application, dict):
+            errors.append(f"{rid}: evidence_basis and application must be mappings")
+            continue
+        groups, preference_sources = set(), []
+        for ref in refs:
+            source = source_map.get(ref)
+            if source is None:
+                errors.append(f"{rid}: unknown evidence source {ref}")
+                continue
+            if rid not in (source.get("supports") or []):
+                errors.append(f"{rid}: {ref} must support this rule explicitly")
+            provenance = source.get("provenance") or {}
+            if not isinstance(provenance, dict) or provenance.get("kind") not in kinds or any(
+                not isinstance(provenance.get(key), str) or not provenance[key].strip()
+                for key in ("artifact_group", "locator")
+            ):
+                errors.append(f"{rid}: {ref} requires valid provenance kind, artifact_group and locator")
+                continue
+            kind = provenance["kind"]
+            if kind in human_kinds:
+                groups.add(provenance["artifact_group"])
+            elif kind in {"user-preference", "user-endorsed-revision"}:
+                preference_sources.append(ref)
+            if basis.get("type") == "observed-pattern" and kind not in human_kinds:
+                errors.append(f"{rid}: {kind} is not evidence of an observed personal habit")
+        if basis.get("type") == "user-preference":
+            if not preference_sources:
+                errors.append(f"{rid}: user-preference requires actual user preference/endorsement evidence")
+        elif basis.get("type") == "observed-pattern":
+            if not groups:
+                errors.append(f"{rid}: observed narrative needs human-authored or spoken evidence")
+            if len(groups) < 3 and (rule.get("status") == "stable" or application.get("strength") == "MUST"):
+                errors.append(f"{rid}: stable/MUST narrative requires three independent human evidence groups")
+            if len(groups) == 1 and (rule.get("scope") not in {"candidate", "deck-specific"} or
+                                    rule.get("status") != "contextual" or application.get("strength") != "MAY"):
+                errors.append(f"{rid}: one-example narrative must remain candidate/deck-specific, contextual, MAY")
+        else:
+            errors.append(f"{rid}: narrative basis must distinguish observed-pattern from user-preference")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("profile", type=Path)
@@ -83,8 +165,8 @@ def main() -> int:
     evidence_count_match = re.search(r"^\s*-?\s*evidence_count:\s*(\d+)\s*$", metadata, re.MULTILINE)
     status_match = re.search(r"^\s*-?\s*status:\s*(\S+)\s*$", metadata, re.MULTILINE)
     source_ids = re.findall(r"^\s*-\s+id:\s*([^\s#]+)", section(text, "Evidence Sources"), re.MULTILINE)
-    if len(set(source_ids)) < 3:
-        errors.append("Evidence Sources must contain at least three distinct '- id:' entries")
+    if not source_ids:
+        errors.append("Evidence Sources must contain at least one distinct '- id:' entry")
     if evidence_count_match and int(evidence_count_match.group(1)) != len(set(source_ids)):
         errors.append("Metadata evidence_count does not match distinct Evidence Sources IDs")
     if status_match and status_match.group(1) not in {"confirmed", "draft"}:
@@ -94,8 +176,8 @@ def main() -> int:
 
     patterns = section(text, "Reusable Patterns")
     ids = field_values(patterns, "id")
-    if len(ids) < 3:
-        errors.append("Reusable Patterns must contain at least three 'id:' rules")
+    if not ids:
+        errors.append("Reusable Patterns must contain at least one 'id:' rule")
     if len(ids) != len(set(ids)):
         errors.append("Reusable Patterns contain duplicate rule IDs")
     strengths = field_values(patterns, "strength")
@@ -109,8 +191,17 @@ def main() -> int:
             errors.append(f"Reusable Patterns are missing '{required_field}:'")
     if "MUST NOT" not in strengths:
         errors.append("include at least one MUST NOT rule to prevent over-application")
-    if "MUST" in strengths and len(set(source_ids)) < 3:
-        errors.append("MUST rules require at least three evidence sources")
+    try:
+        rules = yaml_entries(patterns)
+        sources = yaml_entries(section(text, "Evidence Sources"))
+        errors.extend(validate_narrative_patterns(rules, sources))
+        if len(set(source_ids)) < 3 and any(
+            (rule.get("application") or {}).get("strength") == "MUST"
+            and (rule.get("evidence_basis") or {}).get("type") != "user-preference" for rule in rules
+        ):
+            errors.append("observed MUST rules require at least three evidence sources")
+    except (yaml.YAMLError, ValueError, TypeError, AttributeError) as error:
+        errors.append(f"invalid profile YAML: {error}")
 
     limits = section(text, "Application Limits")
     if not re.search(r"(連続|上限|最大|頻度)", limits) or not re.search(r"(捏造|作らない|追加しない)", limits):

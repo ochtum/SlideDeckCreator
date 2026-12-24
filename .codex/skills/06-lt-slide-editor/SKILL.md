@@ -14,11 +14,16 @@ description: 04-lt-slide-build によって生成された HTML ライトニン�
 ## Required Reads
 
 - `references/editor-contract.md`
+- 一つのシステムの開発過程を見せる発表の内容を編集する場合は `../01-lt-slide-story/references/development-scenario.md`
+- 公開・再配布時は `../04-lt-slide-build/references/04c-runtime.md` の「ストーリーの公開とZIP作成」
 - スクリプトを調整する場合のみ `scripts/inject_editor.js` と `scripts/serve_editor.js`
 
 ## Workflow
 
 1. 対象HTMLを確認する。単発だけ指定がなければ `output/index.html` を使う。シリーズでは対象パートの `output/<part-id>/index.html` を必ず指定する。
+1a. 単発では `.lt-slide-work/01-story.yaml`、`.lt-slide-work/01-story.mmd`、`.lt-slide-work/02-blueprint.yaml`、シリーズでは対象パートの `story_file` と同じ場所の `01-story.mmd`、`blueprint_file` を読む。Mermaidの `flowchart LR` で、全体のテーマ（`story.core_claim`）からセクションと編集するページをたどる。既存の `slide.id` に一致する末端のノードを見つけ、そのページの説明が所属セクションのテーマを、各セクションが全体の主張をどう支えるかを確認する。前後のページは物理ページ番号と宣言順で確かめる。移行前の旧HTMLへの編集機能追加はそのまま行ってよい。
+1b. 一つのシステムの開発過程を見せる発表を全面改稿する場合は、既存ページを並べ替える前に01で利用範囲と開発シナリオを確定し、各場面に既存ページを割り当てる。本人の指定・合意は引き継ぎ、構成を左右する未決事項や変更点だけを確認する。意図を保つ局所修正では再確認や旧資料のシナリオ形式への移行を求めず、変更箇所の前後で次の判断が必要になる理由と、冒頭の困りごとに対する結論が残るかを確かめる。
+1c. 「一つ一つのTipsは分かるが、全体の流れが読みにくい」という指摘には、[全体の流れを確かめる手順](../01-lt-slide-story/references/story-map.md)を使う。冒頭から結論までのあらすじを投影順と比べ、話が途切れる位置を特定する。改稿時は例の配置と扱う範囲を先に見直し、つなぎの台詞だけで済ませない。
 2. 対象が `04-lt-slide-build` 系の構造を持つことを確認する。最低限 `.deck` と `.slide` が必要。
 3. `scripts/inject_editor.js` を実行して編集ランタイムを注入する。
 4. `scripts/serve_editor.js` で対象HTMLをローカル配信し、表示された `http://127.0.0.1:<port>/?edit=1` を開く。
@@ -27,7 +32,16 @@ description: 04-lt-slide-build によって生成された HTML ライトニン�
 7. `file://` で開いた場合、`Save HTML` はブラウザのファイル保存ピッカーまたはダウンロードへフォールバックし、`Export PDF` は印刷ダイアログを開くことを確認する。
 8. `scripts/validate_editor_workspace.js <index.html> --width 1280 --height 720` と1920x980相当を実行し、実スライドが左上のstage内に収まること、編集パネルがその下へドックされること、右側の台本欄が十分な高さを持つこと、フロート／再ドック、`V` 切替を確認する。その後、`?edit=1` なしの通常表示で、キーボード操作、発表者ビュー、印刷表示が壊れていないことを確認する。
 9. 20分以上のデッキでページ追加、複製、本文・図表・ノート変更を行った場合は、`data-delivery-mode`、`data-estimated-seconds`、`data-content-model-type`、`data-evidence-artifact-ids`、`data-source-unit-ids`、`data-flow-phase`、`data-phase-question`、`data-speaker-purpose` を保持または更新する。deck rootの `data-design-system-id` / `data-design-system-version` も保持する。空白ページと複製ページは説明契約未完了のdraftとして扱う。
+9a. 編集後は「話の流れと配布物の同期」に従う。内容・順序・時間を確定し、公開時は `story.md` とZIPまで再出力してからレビューする。
 10. 内容を変更した場合は必ず `05-lt-slide-review` を実行し、`validate_explanation_depth.py` と `validate_talkability.py` を含む契約検証が成功することを確認する。位置・色だけの変更でも、長時間LTのtraceability属性を削除していないことを確認する。
+
+## 話の流れと配布物の同期
+
+- `Save HTML` は対象HTMLを、`Export PDF` は対象HTMLとPDFを更新する。作業用Mermaid、YAML、`story.md`、ZIPの同期は保存後に行う。ブラウザだけで自動更新されたと扱わない。
+- 追加・複製・削除・並べ替えでは、保存前後の `data-slide-id` を照合する。新規ページには重複しないIDを割り当て、既存IDは保持する。手直しした名称と意図を保って `01-story.mmd` を更新する。表紙から謝辞まで各 `live` ページを末端に一つずつ置き、`物理ページ番号. セクション名：そのページで伝えること` の番号と宣言順を投影順に合わせる。セクションごとにページを連続させる。`overall --> sec_xxx` と `sec_xxx --> s01` で所属を示し、移動したページは新しい親のセクション名とテーマを確認する。全体とセクションは投影枚数に加えない。時刻だけの変更で図は書き換えない。
+- 旧資料の公開時は01で元のページ順とラベルの意図を保ち、3階層の図に移行する。01で図の変更を `content_sha256` に反映する。`story_map` の2項目（`data_file` と `content_sha256`）を02でそのまま継承し、画像や図に影響すれば03も更新する。ページ構成が変わったときは、先に順序・ID・内容の競合を解消し、ノートだけの取り込みで上書きしない。
+- 04で必要な再構築を行い、手直しした配置や文言、編集機能を保持する。最終保存したHTMLと同じディレクトリへPDFと `story.md` を再出力する。`04c-runtime.md` の `story_map.py export` と `story_map.py check --story <01-story.yaml> --blueprint <02-blueprint.yaml> --html <index.html> --published <story.md> --require-contract` を使う。全体のテーマ、セクション別のテーマとページ範囲、進行表、図を照合する。本編の各ページを進行表の「ページ」「開始」「終了」「セクション」「話す内容」の5列で確認する。図と進行表で同じセクション名を使い、最終HTMLの投影順に合わせる。補足・参照ページを本編の図や進行表に入れず、末尾のページ番号とタイトルの一覧を更新する。公開用の図と表に発表者ノートやローカルパスを含めない。
+- 最新の `index.html` と `story.md` を直下に収めて `index_html.zip` を作り直す。上記の検証コマンドで `--published <story.md> --zip <index_html.zip>` を併記し、単体とZIP内のファイルを照合する。作業用YAML、`01-story.mmd`、保存前のバックアップ、ノート候補は含めない。編集機能の注入のみでも納品HTMLが変わる場合は、配布用ZIPを古い状態で渡さない。
 
 ## Standard Command
 
@@ -98,12 +112,13 @@ if (!(Test-Path $node)) { $node=(Get-Command node -ErrorAction Stop).Source }
 
 - 編集機能を注入したHTML。既定は `output/index.html`
 - エディタから出力したPDF。既定は `output/index.pdf`
-- 注入時に既存HTMLを上書きした場合のバックアップ。例: `output/index.html.bak-YYYYMMDD-HHMMSS`
+- 公開時は `output/story.md`、`output/index_html.zip`。シリーズは対象パートの `output_dir` に同名で置く。
+- 注入時に既存HTMLを上書きした場合のバックアップは作業用として保管し、配布対象から外す。
 
-最終回答では、対象HTML、注入結果、確認した編集機能、Save HTML の上書き結果、PDF出力結果、未確認の項目を簡潔に示す。
+最終回答では、対象HTML、注入結果、確認した編集機能、Save HTML の上書き結果、PDF出力結果、公開時の `story.md` とZIPの同期結果、未確認の項目を簡潔に示す。
 
 ## ノートを元データへ反映する
 
 v3は `形式: cue | script | hybrid` と要点・任意の台詞を編集できる。旧v2は従来の4行を扱う。HTML保存だけではStory/Blueprintは更新されない。保存後に `scripts/export_note_revisions.py --story <01-story.yaml> --blueprint <02-blueprint.yaml> --html <saved.html> --out <new-candidate-directory>` を実行する。初回編集時のノートとStoryが違う場合やページ構成が変わった場合は競合として止まる。
 
-候補のノートと実画面を比較し、必要なら対応beat、talking_points、指す対象、接続も修正する。候補を一時コピーで全該当validatorに通した後、同じ作業でStoryとBlueprintの両方へ採用する。HTMLを再構築して編集前ノートの記録をリセットし、05でレビューする。候補出力や画面上の「形式確認」は意味の確認完了を示さない。元ファイルを直接上書きする取り込みや競合の無視はしない。
+候補のノートと実画面を比較し、必要なら対応beat、talking_points、指す対象、接続も修正する。候補を一時コピーで全該当validatorに通した後、同じ作業でStoryとBlueprintの両方へ採用する。HTMLを再構築して編集前ノートの記録をリセットし、「話の流れと配布物の同期」を経て05でレビューする。候補出力や画面上の「形式確認」は意味の確認完了を示さない。元ファイルを直接上書きする取り込みや競合の無視はしない。
