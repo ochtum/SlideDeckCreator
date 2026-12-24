@@ -1,0 +1,4 @@
+interface:
+  display_name: "12_解説動画の部分修正"
+  short_description: "読みや字幕の修正、猫宮姉妹の呼びかけと配役の変更を反映します"
+  default_prompt: "$12-lt-video-editor で指定箇所を修正し、猫宮姉妹版では話者と呼びかけを確認して動画と台本を更新してください。"

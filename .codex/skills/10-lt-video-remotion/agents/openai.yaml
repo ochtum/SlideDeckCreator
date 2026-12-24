@@ -1,0 +1,6 @@
+interface:
+  display_name: "10_LT動画制作・Remotion"
+  short_description: "Remotionで解説動画を制作し、猫宮姉妹版には名前付き字幕とプレイヤーを付けます"
+  default_prompt: "$10-lt-video-remotion で解説動画と目次を作成し、猫宮姉妹の台本では自己紹介、二人の相づちと名前付き字幕を確認してください。"
+policy:
+  allow_implicit_invocation: true

@@ -33,8 +33,72 @@
 | `05-lt-slide-review`           | 視覚崩れと内容忠実性を実ブラウザで検証           | `.lt-slide-work/review/`                |
 | `06-lt-slide-editor`           | HTMLへブラウザ内エディタを追加                   | 編集可能な `output/index.html`          |
 | `07-lt-design-system-manager`  | 複数のデザインシステムを管理（任意）             | `config/design-systems/`                |
+| [08-lt-video-script](.codex/skills/08-lt-video-script/SKILL.md) | ストーリー図とノートから本編を撮影し、発話ごとの台本を作る | `source.json`、`script.json`、スライド画像 |
+| [09-lt-video-voicevox](.codex/skills/09-lt-video-voicevox/SKILL.md) | VOICEVOXで読みを調整し、実測時間から口の動きと字幕の時刻を決める | ナレーション、`timeline.json` |
+| [10-lt-video-remotion](.codex/skills/10-lt-video-remotion/SKILL.md) | 案内役の口の動き、スライド、強調箇所を同期させて動画を出力 | MP4、目次、編集用字幕 |
+| [11-lt-video-review](.codex/skills/11-lt-video-review/SKILL.md) | 台本・章・字幕・音声・映像の整合性を確認 | 検査結果、確認用フレーム |
+| [12-lt-video-editor](.codex/skills/12-lt-video-editor/SKILL.md) | 発話IDを指定して読みや字幕、ポーズを個別に修正 | 更新済み台本と編集前の履歴 |
 
 通常は `01` から `06` までを順番に実行します。`00` と `07` は、発表者固有のスタイルや再利用可能なデザインシステムが必要な場合に使用します。
+
+## 登壇資料を解説動画にする
+
+スライド完成後に「08〜11を使い、VOICEVOXの四国めたんとRemotionで本編を動画にしてください」と依頼できます。既存の動画を部分修正する場合は「12で6ページ目の『担当者』の読みだけを直し、字幕は維持してください」のように指定します。
+
+動画制作にはPython 3.12、Node.js、Playwright、ChromeまたはChromium、FFmpegとffprobe、日本語フォントを用意します。映像制作の依存関係は `npm ci --prefix video` で導入します。VOICEVOXを指定するときは手元の[VOICEVOX Engine](https://github.com/VOICEVOX/voicevox_engine)を使います。Windowsではインストール済みエンジンを自動検出し、他の環境では09に実行ファイルまたは起動済みのローカルポートを指定できます。
+
+1. 08で `output/story.md` と `output/index.html` を読み、全体・セクション・ページのテーマを確認します。発話を `script.json` に記入します。画面の表記と発音を別に指定できます。
+2. 同じ作業先を09〜11に引き継ぎます。次の例は台本と画像を用意した後に、リポジトリ直下から実行します。話者や出力ファイル名は制作する動画に合わせて変更してください。
+
+```powershell
+$work = '.lt-slide-work/video02'
+$movie = 'output/lesson.mp4'
+py -3.12 .codex/skills/08-lt-video-script/scripts/validate_script.py $work
+py -3.12 .codex/skills/09-lt-video-voicevox/scripts/synthesize.py $work --speaker 2
+node video/render.mjs $work $movie --stills 1
+node video/render.mjs $work $movie
+py -3.12 .codex/skills/11-lt-video-review/scripts/review.py $work $movie --sample p01-01
+```
+
+3. 章を選べるMP4とMarkdown目次が出力されます。MP4に日本語字幕を描画するので、別途編集するためのSRTは `output/editing/` に保存します。納品前に発音、強調位置、結末までの流れを確認します。
+4. 12で発話を修正したら、09で変更した音声だけ再合成し、10・11で映像全体を書き出して検証します。再編集時には作業先の台本・画像・音声キャッシュを残してください。動画ごとに作業先を分けます。
+
+案内役だけを替える場合、同じ音声とタイムラインを使えます。オプションを省くと台本の `guide` を使い、台本にも指定がなければ猫を表示します。
+
+| 案内役 | オプション |
+| --- | --- |
+| ショートヘア（ミント色のフードと星の髪留め、笑顔） | `--guide kohaku` |
+| ロングヘア（ラベンダー色のフードと三日月の髪留め、つり眉とへの字口） | `--guide kohaku-long` |
+| 花柄のバッグを持つ女の子の全身 | `--guide girl` |
+| 小帽子の女の子 | `--guide ruby` |
+| 猫 | `--guide cat` |
+
+姉妹が交代で話す動画では、姉を右上、妹を右下に常に表示します。話し手に色付きの枠と音声マークが付き、聞き手は相手を見たり、うなずいたりします。
+
+「このスライドを、いつもの猫宮姉妹の掛け合いで動画にしてください。音声はVOICEVOXでお願いします」と依頼できます。[猫宮姉妹の制作手順](.codex/skills/08-lt-video-script/references/nekomiya.md)の `prepare_script.py --nekomiya` で、次の自己紹介と配役を設定した台本のひな形を作れます。本編では星乃が「つき姉」と質問し、月乃が理由や試し方を説明します。
+
+冒頭に名前と読み方を表示し、字幕の横と台本に話し手の名前を付けます。本番では動画と同名の検索付きHTMLプレイヤーも出力します。以前の台本はそのまま使えます。
+
+| 発話ID | guide | 字幕の例 | 読み上げの例 |
+|---|---|---|---|
+| `intro-tsukino` | `kohaku-long` | こんにちは。猫宮姉妹の姉、月乃です。 | こんにちは。ネコミヤ姉妹の姉、ツキノです。 |
+| `intro-hoshino` | `kohaku` | 妹の星乃だよ！ | 妹のホシノだよ！ |
+
+姉妹の声を使うときは、台本の `guide` にショートヘアの `kohaku`（VOICEVOX:猫使ビィ）かロングヘアの `kohaku-long`（VOICEVOX:春日部つむぎ）を設定します。発話ごとに交代する場合は、もう一人が話す発話にだけ `guide` を指定します。音声合成では `--speaker` を省き、動画の書き出しでは `--guide` を省きます。
+
+```powershell
+py -3.12 .codex/skills/09-lt-video-voicevox/scripts/synthesize.py $work
+node video/render.mjs $work 'output/sisters.mp4'
+```
+
+```powershell
+$movie = 'output/lesson-girl.mp4'
+node video/render.mjs $work $movie --guide girl --stills 1
+node video/render.mjs $work $movie --guide girl
+py -3.12 .codex/skills/11-lt-video-review/scripts/review.py $work $movie --sample p01-01
+```
+
+[Remotion公式スキル](https://www.remotion.dev/docs/agents/skills)は映像表現を変更するときに利用できます。利用形態に応じて[Remotionのライセンス](https://www.remotion.dev/docs/license)、[VOICEVOXの規約](https://voicevox.hiroshiba.jp/term/)と選択した音源の条件を確認します。動画と目次には話者のクレジットが入ります。
 
 ## 必要な環境
 
@@ -375,5 +439,6 @@ python -X utf8 .codex/skills/05-lt-slide-review/scripts/review_speaking.py --sto
 - `npm test`: Pythonテストと両環境のスキル差分検査
 - `npm run test:browser`: Chrome/Playwrightでノート表示・編集・撮影位置・reduced motion・印刷を確認
 - `npm run skills:check`: スキルの同期漏れだけを確認
+- `npm --prefix video test` は動画の区間、字幕、章、キャラクターのテストを実行
 
 ブラウザテストにはPlaywrightとChromeが必要です。同梱Nodeを使う場合は `NODE_PATH` に同梱のnode_modulesを指定してください。

@@ -1,0 +1,4 @@
+interface:
+  display_name: "11_解説動画の検証"
+  short_description: "解説動画の音声と字幕の同期、猫宮姉妹の配役と話者表示を検証します"
+  default_prompt: "$11-lt-video-review で解説動画の音声・字幕・章を検証し、猫宮姉妹版では自己紹介、話者表示、相づち、名前検索も確認してください。"

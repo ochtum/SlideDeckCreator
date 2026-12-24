@@ -1,0 +1,4 @@
+interface:
+  display_name: "08_解説動画の台本作成"
+  short_description: "LT資料から解説動画の台本や、猫宮姉妹の自己紹介と掛け合いを作成します"
+  default_prompt: "$08-lt-video-script で発表資料とストーリー図から解説動画の台本を作り、猫宮姉妹の指定があれば自己紹介と本編の掛け合いを入れてください。"
